@@ -125,7 +125,7 @@
       "key": "returns",
       "path": "client/public/returns.json",
       "metrics": {
-        "tickers": 4118
+        "tickers": 4127
       },
       "findings": []
     },
@@ -133,10 +133,16 @@
       "key": "prices",
       "path": "api/_data/prices/_index.json",
       "metrics": {
-        "series": 5142,
+        "series": 5147,
         "coveragePct": 99
       },
-      "findings": []
+      "findings": [
+        {
+          "rule": "split",
+          "severity": "warn",
+          "message": "2 price series with an unverified split-sized break, the oldest from 2026-11-20 (9 days): SPRC, GMEX"
+        }
+      ]
     },
     {
       "key": "splits",

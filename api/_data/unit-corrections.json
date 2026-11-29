@@ -1,5 +1,5 @@
 {
- "updatedAt": "2026-11-27T01:49:01.945Z",
+ "updatedAt": "2026-11-29T01:49:29.453Z",
  "count": 406,
  "corrections": [
   {
@@ -1953,6 +1953,16 @@
    "source": "latest-holdings"
   },
   {
+   "cik": "0001717977",
+   "name": "AMS Capital Ltda",
+   "period": "2026-09-30",
+   "acc": "0001717977-26-000005",
+   "filed": "2026-11-27",
+   "factor": 1000,
+   "reason": "median implied price ÷ close = 0.00100 over 14 priced rows (100% agree): thousands written into a dollars filing",
+   "source": "latest-holdings"
+  },
+  {
    "cik": "0001718570",
    "name": "TrinityBridge Ltd",
    "period": "2026-09-30",
@@ -2930,16 +2940,6 @@
    "filed": "2026-07-08",
    "factor": 1000,
    "reason": "median implied price ÷ close = 0.00100 over 14 priced rows (93% agree): thousands written into a dollars filing",
-   "source": "latest-holdings"
-  },
-  {
-   "cik": "0001717977",
-   "name": "AMS Capital Ltda",
-   "period": "2026-06-30",
-   "acc": "0001717977-26-000004",
-   "filed": "2026-08-06",
-   "factor": 1000,
-   "reason": "median implied price ÷ close = 0.00100 over 13 priced rows (100% agree): thousands written into a dollars filing",
    "source": "latest-holdings"
   },
   {

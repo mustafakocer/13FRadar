@@ -1,9 +1,9 @@
 {
  "dataset": "finnhub",
  "kind": "provider",
- "run_id": "46337218021",
- "last_run_at": "2026-11-30T03:41:13.342Z",
- "last_success_at": "2026-11-30T03:41:13.342Z",
+ "run_id": "46556387673",
+ "last_run_at": "2026-12-01T03:34:24.891Z",
+ "last_success_at": "2026-12-01T03:34:24.891Z",
  "last_error": null,
  "last_error_at": "2026-10-02T15:21:26.392Z",
  "calls_ok": 2400,

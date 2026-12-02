@@ -60,7 +60,7 @@
       "path": "client/public/guru-activity.json",
       "metrics": {
         "quarters": 8,
-        "names": 586
+        "names": 587
       },
       "findings": []
     },
@@ -125,7 +125,7 @@
       "key": "returns",
       "path": "client/public/returns.json",
       "metrics": {
-        "tickers": 4128
+        "tickers": 4112
       },
       "findings": []
     },
@@ -133,7 +133,7 @@
       "key": "prices",
       "path": "api/_data/prices/_index.json",
       "metrics": {
-        "series": 5147,
+        "series": 5152,
         "coveragePct": 99
       },
       "findings": []
@@ -184,7 +184,7 @@
       "key": "filer-states",
       "path": "client/public/filer-states.json",
       "metrics": {
-        "filers": 8397
+        "filers": 8399
       },
       "findings": []
     },

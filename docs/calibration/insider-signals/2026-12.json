@@ -1,0 +1,336 @@
+{
+ "clusters": [
+  {
+   "30": {
+    "n": 2684,
+    "mean": 3.8,
+    "median": 1.5,
+    "positive": 56,
+    "ci": [
+     1,
+     2
+    ],
+    "from": "2025-11-26",
+    "to": "2026-11-02",
+    "small": false
+   },
+   "90": {
+    "n": 2317,
+    "mean": 5,
+    "median": -2,
+    "positive": 45,
+    "ci": [
+     -2.8,
+     -1.1
+    ],
+    "from": "2025-11-26",
+    "to": "2026-09-03",
+    "small": false
+   },
+   "group": "cluster",
+   "filings": 3413
+  },
+  {
+   "30": {
+    "n": 7029,
+    "mean": 2.4,
+    "median": 0.1,
+    "positive": 50,
+    "ci": [
+     -0.2,
+     0.4
+    ],
+    "from": "2025-11-26",
+    "to": "2026-11-02",
+    "small": false
+   },
+   "90": {
+    "n": 5918,
+    "mean": 0.6,
+    "median": -3.7,
+    "positive": 41,
+    "ci": [
+     -4.3,
+     -3.2
+    ],
+    "from": "2025-11-26",
+    "to": "2026-09-03",
+    "small": false
+   },
+   "group": "single",
+   "filings": 9003
+  }
+ ],
+ "generatedAt": "2026-12-03T08:12:21.496Z",
+ "filings": 12416,
+ "noSeries": 816,
+ "config": {
+  "minValue": 10000,
+  "mediumValue": 50000,
+  "mediumOwnIncreasePct": 10,
+  "strongTopValue": 100000,
+  "strongInsiderValue": 250000,
+  "strongOwnIncreasePct": 10,
+  "horizons": [
+   30,
+   90
+  ],
+  "hitRateHorizon": 90,
+  "minHitSample": 3
+ },
+ "table": [
+  {
+   "30": {
+    "n": 1559,
+    "mean": 3.9,
+    "median": 1.3,
+    "positive": 55,
+    "ci": [
+     0.6,
+     1.9
+    ],
+    "from": "2025-11-26",
+    "to": "2026-11-02",
+    "small": false
+   },
+   "90": {
+    "n": 1368,
+    "mean": 8.4,
+    "median": -2.6,
+    "positive": 45,
+    "ci": [
+     -3.4,
+     -1.4
+    ],
+    "from": "2025-11-26",
+    "to": "2026-09-03",
+    "small": false
+   },
+   "level": "strong",
+   "filings": 1979
+  },
+  {
+   "30": {
+    "n": 2695,
+    "mean": 4.1,
+    "median": 0.9,
+    "positive": 54,
+    "ci": [
+     0.5,
+     1.3
+    ],
+    "from": "2025-11-26",
+    "to": "2026-11-02",
+    "small": false
+   },
+   "90": {
+    "n": 2327,
+    "mean": 3.7,
+    "median": -1.9,
+    "positive": 46,
+    "ci": [
+     -2.7,
+     -1
+    ],
+    "from": "2025-11-26",
+    "to": "2026-09-03",
+    "small": false
+   },
+   "level": "medium",
+   "filings": 3462
+  },
+  {
+   "30": {
+    "n": 2712,
+    "mean": 4,
+    "median": 0.9,
+    "positive": 53,
+    "ci": [
+     0.3,
+     1.3
+    ],
+    "from": "2025-11-26",
+    "to": "2026-11-02",
+    "small": false
+   },
+   "90": {
+    "n": 2289,
+    "mean": 2.2,
+    "median": -3,
+    "positive": 43,
+    "ci": [
+     -3.8,
+     -2.2
+    ],
+    "from": "2025-11-26",
+    "to": "2026-09-03",
+    "small": false
+   },
+   "level": "weak",
+   "filings": 3533
+  },
+  {
+   "30": {
+    "n": 2747,
+    "mean": -0.3,
+    "median": -0.8,
+    "positive": 47,
+    "ci": [
+     -1.1,
+     -0.3
+    ],
+    "from": "2025-11-26",
+    "to": "2026-11-02",
+    "small": false
+   },
+   "90": {
+    "n": 2251,
+    "mean": -4.4,
+    "median": -5.2,
+    "positive": 37,
+    "ci": [
+     -6.2,
+     -4.4
+    ],
+    "from": "2025-11-26",
+    "to": "2026-09-03",
+    "small": false
+   },
+   "level": "none",
+   "filings": 3442
+  }
+ ],
+ "ladder": {
+  "30": [
+   {
+    "pair": "strong > medium",
+    "holds": true,
+    "overlap": true
+   },
+   {
+    "pair": "medium > weak",
+    "holds": false,
+    "overlap": true
+   }
+  ],
+  "90": [
+   {
+    "pair": "strong > medium",
+    "holds": false,
+    "overlap": true
+   },
+   {
+    "pair": "medium > weak",
+    "holds": true,
+    "overlap": true
+   }
+  ]
+ },
+ "priceUnits": {
+  "checked": 46145,
+  "flagged": 893,
+  "tickers": 227,
+  "top": [
+   {
+    "ticker": "NMHI",
+    "lines": 52,
+    "medianRatio": 0.6
+   },
+   {
+    "ticker": "INM",
+    "lines": 48,
+    "medianRatio": 0.099
+   },
+   {
+    "ticker": "BMBL",
+    "lines": 35,
+    "medianRatio": 0.595
+   },
+   {
+    "ticker": "CCFN",
+    "lines": 28,
+    "medianRatio": 3.01
+   },
+   {
+    "ticker": "LFT",
+    "lines": 21,
+    "medianRatio": 0.102
+   },
+   {
+    "ticker": "FGBI",
+    "lines": 18,
+    "medianRatio": 2.107
+   },
+   {
+    "ticker": "TCBI",
+    "lines": 17,
+    "medianRatio": 0.215
+   },
+   {
+    "ticker": "SGP",
+    "lines": 17,
+    "medianRatio": 0.611
+   },
+   {
+    "ticker": "GAM",
+    "lines": 13,
+    "medianRatio": 0.423
+   },
+   {
+    "ticker": "LGHL",
+    "lines": 13,
+    "medianRatio": 0.049
+   },
+   {
+    "ticker": "ONMD",
+    "lines": 13,
+    "medianRatio": 0.103
+   },
+   {
+    "ticker": "BRVE",
+    "lines": 13,
+    "medianRatio": 0.6
+   },
+   {
+    "ticker": "FGL",
+    "lines": 12,
+    "medianRatio": 0.01
+   },
+   {
+    "ticker": "VMAR",
+    "lines": 11,
+    "medianRatio": 0.099
+   },
+   {
+    "ticker": "DPC",
+    "lines": 11,
+    "medianRatio": 0.7
+   },
+   {
+    "ticker": "ENHA",
+    "lines": 11,
+    "medianRatio": 0.101
+   },
+   {
+    "ticker": "LAB",
+    "lines": 10,
+    "medianRatio": 0.029
+   },
+   {
+    "ticker": "HYNE",
+    "lines": 10,
+    "medianRatio": 0.714
+   },
+   {
+    "ticker": "BH",
+    "lines": 10,
+    "medianRatio": 4.958
+   },
+   {
+    "ticker": "KOD",
+    "lines": 10,
+    "medianRatio": 0.7
+   }
+  ]
+ }
+}

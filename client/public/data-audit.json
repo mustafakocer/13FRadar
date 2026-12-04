@@ -125,7 +125,7 @@
       "key": "returns",
       "path": "client/public/returns.json",
       "metrics": {
-        "tickers": 4111
+        "tickers": 4127
       },
       "findings": []
     },
@@ -133,8 +133,8 @@
       "key": "prices",
       "path": "api/_data/prices/_index.json",
       "metrics": {
-        "series": 5157,
-        "coveragePct": 99
+        "series": 5159,
+        "coveragePct": 98.9
       },
       "findings": []
     },
@@ -184,7 +184,7 @@
       "key": "filer-states",
       "path": "client/public/filer-states.json",
       "metrics": {
-        "filers": 8402
+        "filers": 8405
       },
       "findings": []
     },

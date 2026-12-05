@@ -13,9 +13,9 @@ Her gece, 13F verisi yenilendikten sonra her fonun bizim hesapladığımız topl
 |  | Front Street Capital Management, Inc. (0001683182) | 2930 | $802.7 mn | $8.02 mlr | -90% | ×10 fark: kapakta basamak hatası ya da tabloda ×10 yazılmış satır olabilir | [SEC](https://www.sec.gov/Archives/edgar/data/1683182/000168318226000005/) |
 |  | Gemsstock Ltd. (0001724140) | 1473 | $2.33 mlr | $804.7 mn | +189.1% | Bizimki yüksek: fonun beyanı eksik/hatalı ya da bizde fazla satır | [SEC](https://www.sec.gov/Archives/edgar/data/1724140/000172414026000015/) |
 |  | Advisors Preferred, LLC (0001598841) | 2688 | $915.5 mn | $705.6 mn | +29.7% | Bizimki yüksek: fonun beyanı eksik/hatalı ya da bizde fazla satır | [SEC](https://www.sec.gov/Archives/edgar/data/1598841/000159884126000004/) |
-|  | M3 Wealth Management, LLC (0002109365) | 7202 | $158.4 mn | $15.8 mn | +902.2% | ×10 fark: kapakta basamak hatası ya da tabloda ×10 yazılmış satır olabilir | [SEC](https://www.sec.gov/Archives/edgar/data/2109365/000176538026000452/) |
+|  | M3 Wealth Management, LLC (0002109365) | 7203 | $158.4 mn | $15.8 mn | +902.2% | ×10 fark: kapakta basamak hatası ya da tabloda ×10 yazılmış satır olabilir | [SEC](https://www.sec.gov/Archives/edgar/data/2109365/000176538026000452/) |
 |  | SPRUCEGROVE INVESTMENT MANAGEMENT LTD (0001234074) | 4290 | $428.5 mn | $372.9 mn | +14.9% | Bizimki yüksek: fonun beyanı eksik/hatalı ya da bizde fazla satır | [SEC](https://www.sec.gov/Archives/edgar/data/1234074/000119312526459728/) |
-|  | Gullane Capital, LLC (0002068251) | 8740 | $1.5 mn | $23.2 mn | -93.7% | Bizimki düşük: bizde eksik satır ya da işlenmemiş düzeltme bildirimi olabilir | [SEC](https://www.sec.gov/Archives/edgar/data/2068251/000206825126000006/) |
+|  | Gullane Capital, LLC (0002068251) | 8742 | $1.5 mn | $23.2 mn | -93.7% | Bizimki düşük: bizde eksik satır ya da işlenmemiş düzeltme bildirimi olabilir | [SEC](https://www.sec.gov/Archives/edgar/data/2068251/000206825126000006/) |
 |  | Crestmont Private Wealth LLC (0001873372) | 4755 | $355.9 mn | $335.9 mn | +6% | Bizimki yüksek: fonun beyanı eksik/hatalı ya da bizde fazla satır | [SEC](https://www.sec.gov/Archives/edgar/data/1873372/000198615226000184/) |
 
 ## İncelendi — fonun kapak hatası
@@ -33,9 +33,9 @@ Pozisyon tablosundaki fiyatlar piyasayla örtüşüyor, satır sayısı tutuyor;
 |  | Kings Path Partners LLC (0002030974) | 4565 | $380.2 mn | $1.0 mn | +37,500% | Fonun kapak hatası (incelendi) | [SEC](https://www.sec.gov/Archives/edgar/data/2030974/000203097426000010/) |
 |  | Silverleafe Capital Partners, LLC (0001535611) | 4796 | $351.3 mn | $3.5 mn | +9900% | Fonun kapak hatası (incelendi) | [SEC](https://www.sec.gov/Archives/edgar/data/1535611/000153561126000008/) |
 |  | Cairn Investment Group, Inc. (0001800358) | 6015 | $234.5 mn | $0.0 mn | +99,789,687% | Fonun kapak hatası (incelendi) | [SEC](https://www.sec.gov/Archives/edgar/data/1800358/000180035826000004/) |
-|  | Bright Futures Wealth Management, LLC. (0001803980) | 7492 | $144.6 mn | $0.0 mn | +100,411,466% | Fonun kapak hatası (incelendi) | [SEC](https://www.sec.gov/Archives/edgar/data/1803980/000180398026000005/) |
+|  | Bright Futures Wealth Management, LLC. (0001803980) | 7493 | $144.6 mn | $0.0 mn | +100,411,466% | Fonun kapak hatası (incelendi) | [SEC](https://www.sec.gov/Archives/edgar/data/1803980/000180398026000005/) |
 |  | Hippocratic Financial Advisors, LLC (0002055803) | 5748 | $254.1 mn | $159.2 mn | +59.6% | Fonun kapak hatası (incelendi) | [SEC](https://www.sec.gov/Archives/edgar/data/2055803/000205580326000005/) |
-|  | Future Financial Wealth Managment LLC (0001801892) | 7120 | $163.0 mn | $179.7 mn | -9.3% | Fonun kapak hatası (incelendi) | [SEC](https://www.sec.gov/Archives/edgar/data/1801892/000180189226000004/) |
+|  | Future Financial Wealth Managment LLC (0001801892) | 7121 | $163.0 mn | $179.7 mn | -9.3% | Fonun kapak hatası (incelendi) | [SEC](https://www.sec.gov/Archives/edgar/data/1801892/000180189226000004/) |
 
 ## İncelendi — fonun tablosu eksik
 
@@ -43,7 +43,7 @@ Fon özet sayfasında, SEC'e yüklediği tablodan çok daha fazla satır beyan e
 
 | | Fon | Sıra | Bizim toplam | SEC beyanı | Fark | Olası neden | Bildirim |
 |---|---|---|---|---|---|---|---|
-|  | THURSTON, SPRINGER, MILLER, HERD & TITAK, INC. (0000319933) | 8486 | $61.1 mn | $3.40 mlr | -98.2% | Fonun tablosu eksik (incelendi) | [SEC](https://www.sec.gov/Archives/edgar/data/319933/000031993326000014/) |
+|  | THURSTON, SPRINGER, MILLER, HERD & TITAK, INC. (0000319933) | 8488 | $61.1 mn | $3.40 mlr | -98.2% | Fonun tablosu eksik (incelendi) | [SEC](https://www.sec.gov/Archives/edgar/data/319933/000031993326000014/) |
 |  | GRIMES & Co WEALTH MANAGEMENT, LLC (0001321993) | 986 | $4.26 mlr | $4.80 mlr | -11.2% | Fonun tablosu eksik (incelendi) | [SEC](https://www.sec.gov/Archives/edgar/data/1321993/000132199326000006/) |
 
 ## İncelendi — fon önceki çeyreğin tablosunu eklemiş
@@ -68,11 +68,11 @@ Fark ±%5 içinde; tablo eksiksiz ve fiyatları dönem sonu kapanışlarıyla ö
 |  | ABLE Financial Group, LLC (0001977500) | 3353 | $639.9 mn | $650.1 mn | -1.6% | Küçük fark (incelendi) | [SEC](https://www.sec.gov/Archives/edgar/data/1977500/000197750026000004/) |
 |  | Triune Financial Partners, LLC (0002040393) | 3926 | $489.6 mn | $498.5 mn | -1.8% | Küçük fark (incelendi) | [SEC](https://www.sec.gov/Archives/edgar/data/2040393/000204039326000004/) |
 |  | QTR Family Wealth, LLC (0002067954) | 5564 | $269.5 mn | $276.2 mn | -2.4% | Küçük fark (incelendi) | [SEC](https://www.sec.gov/Archives/edgar/data/2067954/000206795426000004/) |
-|  | Gaddis Premier Wealth Advisors LLC (0002087873) | 6796 | $181.0 mn | $186.7 mn | -3% | Küçük fark (incelendi) | [SEC](https://www.sec.gov/Archives/edgar/data/2087873/000176538026000426/) |
-|  | Welch Financial Planning, LLC (0002085141) | 6852 | $178.2 mn | $172.9 mn | +3.1% | Küçük fark (incelendi) | [SEC](https://www.sec.gov/Archives/edgar/data/2085141/000208514126000006/) |
+|  | Gaddis Premier Wealth Advisors LLC (0002087873) | 6797 | $181.0 mn | $186.7 mn | -3% | Küçük fark (incelendi) | [SEC](https://www.sec.gov/Archives/edgar/data/2087873/000176538026000426/) |
+|  | Welch Financial Planning, LLC (0002085141) | 6853 | $178.2 mn | $172.9 mn | +3.1% | Küçük fark (incelendi) | [SEC](https://www.sec.gov/Archives/edgar/data/2085141/000208514126000006/) |
 |  | Comprehensive Wealth Management, LLC (0001535202) | 6180 | $220.9 mn | $217.4 mn | +1.6% | Küçük fark (incelendi) | [SEC](https://www.sec.gov/Archives/edgar/data/1535202/000153520226000005/) |
-|  | Elm3 Financial Group, LLC (0002011201) | 7361 | $149.9 mn | $152.8 mn | -1.9% | Küçük fark (incelendi) | [SEC](https://www.sec.gov/Archives/edgar/data/2011201/000201120126000005/) |
-|  | Comprehensive Financial Planning, Inc./PA (0002044855) | 6724 | $185.4 mn | $187.6 mn | -1.1% | Küçük fark (incelendi) | [SEC](https://www.sec.gov/Archives/edgar/data/2044855/000204485526000005/) |
+|  | Elm3 Financial Group, LLC (0002011201) | 7362 | $149.9 mn | $152.8 mn | -1.9% | Küçük fark (incelendi) | [SEC](https://www.sec.gov/Archives/edgar/data/2011201/000201120126000005/) |
+|  | Comprehensive Financial Planning, Inc./PA (0002044855) | 6725 | $185.4 mn | $187.6 mn | -1.1% | Küçük fark (incelendi) | [SEC](https://www.sec.gov/Archives/edgar/data/2044855/000204485526000005/) |
 
 ## Otomatik kapatıldı — küçük fark, tablo doğru
 
@@ -81,7 +81,7 @@ Gece kontrolü kendisi kapattı: fark ±%2 içinde, satır sayısı kapakla ayn�
 | | Fon | Sıra | Bizim toplam | SEC beyanı | Fark | Olası neden | Bildirim |
 |---|---|---|---|---|---|---|---|
 |  | HARVEY CAPITAL MANAGEMENT INC (0001119032) | 3811 | $516.5 mn | $511.3 mn | +1% | Küçük fark (otomatik) | [SEC](https://www.sec.gov/Archives/edgar/data/1119032/000111903226000014/) |
-|  | Ruggiero Investments, Inc. (0002110677) | 7733 | $132.5 mn | $131.1 mn | +1.1% | Küçük fark (otomatik) | [SEC](https://www.sec.gov/Archives/edgar/data/2110677/000211067726000005/) |
+|  | Ruggiero Investments, Inc. (0002110677) | 7734 | $132.5 mn | $131.1 mn | +1.1% | Küçük fark (otomatik) | [SEC](https://www.sec.gov/Archives/edgar/data/2110677/000211067726000005/) |
 
 ## Otomatik düzeltildi — fonun tablosunda ×10 yazılmış satırlar
 

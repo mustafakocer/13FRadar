@@ -43,7 +43,7 @@
         "options": 60,
         "withTicker": 1980,
         "withSector": 1791,
-        "withCap": 1728
+        "withCap": 1727
       },
       "findings": []
     },
@@ -125,7 +125,7 @@
       "key": "returns",
       "path": "client/public/returns.json",
       "metrics": {
-        "tickers": 4127
+        "tickers": 4132
       },
       "findings": []
     },
@@ -133,7 +133,7 @@
       "key": "prices",
       "path": "api/_data/prices/_index.json",
       "metrics": {
-        "series": 5159,
+        "series": 5165,
         "coveragePct": 98.9
       },
       "findings": []
@@ -184,7 +184,7 @@
       "key": "filer-states",
       "path": "client/public/filer-states.json",
       "metrics": {
-        "filers": 8405
+        "filers": 8410
       },
       "findings": []
     },

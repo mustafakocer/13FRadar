@@ -1,7 +1,7 @@
 {
  "dataset": "congress",
- "last_run_at": "2026-12-05T21:53:33.049Z",
- "last_success_at": "2026-12-05T21:53:39.613Z",
+ "last_run_at": "2026-12-06T03:29:17.719Z",
+ "last_success_at": "2026-12-06T03:29:25.173Z",
  "last_filing_date": "2026-12-04",
  "row_count": 14431,
  "member_count": 186,

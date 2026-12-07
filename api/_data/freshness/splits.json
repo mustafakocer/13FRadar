@@ -1,9 +1,9 @@
 {
  "dataset": "splits",
- "last_run_at": "2026-12-06T03:41:03.814Z",
+ "last_run_at": "2026-12-07T03:38:16.726Z",
  "last_success_at": null,
  "last_error": "Twelve Data refuses /splits: TwelveData: /splits is available exclusively with grow or pro or ultra or venture or enterprise plans. Consider upgrading your API Key now at https://twelvedata.com/pricing",
- "last_error_at": "2026-12-06T03:41:03.814Z",
+ "last_error_at": "2026-12-07T03:38:16.726Z",
  "known_issue": "twelvedata",
  "candidates": 60,
  "rechecked": 0,

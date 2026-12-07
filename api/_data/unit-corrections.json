@@ -1,5 +1,5 @@
 {
- "updatedAt": "2026-12-06T01:49:54.356Z",
+ "updatedAt": "2026-12-07T01:50:23.036Z",
  "count": 404,
  "corrections": [
   {
@@ -269,7 +269,7 @@
    "acc": "0000904793-26-000009",
    "filed": "2026-10-27",
    "factor": 1000,
-   "reason": "median implied price ÷ close = 0.00100 over 9 priced rows (100% agree): thousands written into a dollars filing",
+   "reason": "median implied price ÷ close = 0.00100 over 10 priced rows (100% agree): thousands written into a dollars filing",
    "source": "latest-holdings"
   },
   {

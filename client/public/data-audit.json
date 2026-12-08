@@ -125,7 +125,7 @@
       "key": "returns",
       "path": "client/public/returns.json",
       "metrics": {
-        "tickers": 4146
+        "tickers": 4139
       },
       "findings": []
     },

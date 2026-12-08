@@ -1,5 +1,5 @@
 import { getUser, getProfile, noStore } from '../_lib/auth.js';
-import { hasStripe, stripePost } from '../_lib/stripe.js';
+import { hasStripe, stripePost, checkStripeAccount } from '../_lib/stripe.js';
 import { siteUrl } from '../_lib/site.js';
 import { planCatalog } from '../_lib/plans.js';
 import { metaConfigured, sendMetaEvent, browserContext, cleanEventId } from '../_lib/metaCapi.js';
@@ -30,6 +30,11 @@ export default async function handler(req, res) {
   const catalog = await planCatalog(country);
   const price = catalog.priceIds[cycle];
   if (!price) return res.status(503).json({ error: 'not-configured' });
+
+  // the key must open the checkout on FundoCap's own Stripe account
+  // (STRIPE_ACCOUNT_ID); a mismatch is logged and no session is created
+  const account = await checkStripeAccount('checkout');
+  if (!account.ok) return res.status(500).json({ error: account.reason });
 
   // never the Host header: Stripe sends the buyer back to this origin
   const origin = siteUrl(req);

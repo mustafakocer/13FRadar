@@ -1,5 +1,5 @@
 import { getUser, getProfile, noStore } from '../_lib/auth.js';
-import { hasStripe, stripePost } from '../_lib/stripe.js';
+import { hasStripe, stripePost, checkStripeAccount } from '../_lib/stripe.js';
 import { siteUrl } from '../_lib/site.js';
 
 // POST /api/portal  (bearer token required)
@@ -22,6 +22,9 @@ export default async function handler(req, res) {
     // nothing there, and used to reach Stripe's customer search anyway.
     const customer = (await getProfile(user.id, 'stripe_customer_id'))?.stripe_customer_id || null;
     if (!customer) return res.status(404).json({ error: 'no-subscription' });
+
+    const account = await checkStripeAccount('portal');
+    if (!account.ok) return res.status(500).json({ error: account.reason });
 
     const session = await stripePost('/v1/billing_portal/sessions', {
       customer,

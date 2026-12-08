@@ -92,6 +92,8 @@ const supabase = http.createServer((req, res) => {
 
 // ---- Stripe stand-in --------------------------------------------------------
 const stripeCalls = [];
+// the account the secret key belongs to (GET /v1/account)
+const stripeAccount = { id: 'acct_1FundoCapOwn' };
 const stripe = http.createServer((req, res) => {
   let body = '';
   req.on('data', (c) => (body += c));
@@ -102,6 +104,7 @@ const stripe = http.createServer((req, res) => {
       res.end(JSON.stringify(data));
     };
     if (req.headers.authorization !== 'Bearer sk_test_x') return json(401, { error: { message: 'bad key' } });
+    if (req.method === 'GET' && req.url === '/v1/account') return json(200, { id: stripeAccount.id, object: 'account' });
     if (req.method === 'GET' && stripeObjects.has(req.url)) return json(200, stripeObjects.get(req.url));
     if (req.method === 'GET' && req.url === '/v1/subscriptions/sub_1') {
       return json(200, { id: 'sub_1', status: 'active', customer: 'cus_1', current_period_end: PERIOD1, items: OWN_ITEMS });
@@ -146,7 +149,10 @@ process.env.META_API_BASE = await listen(meta);
 process.env.META_PIXEL_ID = '123456789012345';
 process.env.META_CAPI_TOKEN = 'capi-token';
 
+delete process.env.STRIPE_ACCOUNT_ID;
+
 const { default: handler } = await import('../api/_handlers/stripe-webhook.js');
+const { resetStripeAccountCache } = await import('../api/_lib/stripe.js');
 
 test.after(() => {
   supabase.close();
@@ -771,6 +777,65 @@ test('an event Stripe sends that we do not act on is recorded and answered 200',
   assert.equal(r.status, 200);
   assert.equal(r.body.result, 'ignored');
   assert.equal(db.events.get('evt_other').outcome, 'ignored');
+});
+
+// ---- STRIPE_ACCOUNT_ID ------------------------------------------------------
+async function withAccount(expected, keyAccount, fn) {
+  const before = stripeAccount.id;
+  process.env.STRIPE_ACCOUNT_ID = expected;
+  stripeAccount.id = keyAccount;
+  resetStripeAccountCache();
+  const { error, warn } = console;
+  const lines = [];
+  console.error = (...a) => lines.push(a.join(' '));
+  console.warn = (...a) => lines.push(a.join(' '));
+  try {
+    return await fn(lines);
+  } finally {
+    console.error = error;
+    console.warn = warn;
+    delete process.env.STRIPE_ACCOUNT_ID;
+    stripeAccount.id = before;
+    resetStripeAccountCache();
+  }
+}
+
+test('STRIPE_ACCOUNT_ID matches the key: events are processed as before, and a redelivery is still a duplicate', async () => {
+  await withAccount('acct_1FundoCapOwn', 'acct_1FundoCapOwn', async () => {
+    const ev = { id: 'evt_acctok', type: 'customer.created', data: { object: { id: 'cus_a' } } };
+    const r = await deliver(ev);
+    assert.equal(r.status, 200);
+    assert.equal(r.body.result, 'ignored');
+    const again = await deliver(ev);
+    assert.equal(again.status, 200);
+    assert.equal(again.body.duplicate, true);
+  });
+});
+
+test('the secret key belongs to another account: 500, logged, nothing recorded (Stripe retries after the fix)', async () => {
+  await withAccount('acct_1FundoCapOwn', 'acct_1OtherBusiness', async (lines) => {
+    const before = { ...db.profiles.get(USER) };
+    const r = await deliver({
+      id: 'evt_acctwrongkey',
+      type: 'checkout.session.completed',
+      data: { object: { mode: 'subscription', payment_status: 'paid', client_reference_id: USER, customer: 'cus_1', subscription: 'sub_1' } },
+    });
+    assert.equal(r.status, 500);
+    assert.equal(r.body.error, 'stripe-account-mismatch');
+    assert.equal(db.events.has('evt_acctwrongkey'), false);
+    assert.deepEqual(db.profiles.get(USER), before);
+    assert.ok(lines.some((l) => l.includes('ACCOUNT MISMATCH') && l.includes('acct_1OtherBusiness')));
+  });
+});
+
+test('an event naming another account: 400, logged, nothing recorded', async () => {
+  await withAccount('acct_1FundoCapOwn', 'acct_1FundoCapOwn', async (lines) => {
+    const r = await deliver({ id: 'evt_acctforeign', account: 'acct_1OtherBusiness', type: 'customer.created', data: { object: { id: 'cus_b' } } });
+    assert.equal(r.status, 400);
+    assert.equal(r.body.error, 'stripe-account-mismatch');
+    assert.equal(db.events.has('evt_acctforeign'), false);
+    assert.ok(lines.some((l) => l.includes('evt_acctforeign')));
+  });
 });
 
 test.after(() => {

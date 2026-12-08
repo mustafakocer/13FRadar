@@ -16,6 +16,8 @@ import {
   unixToIso,
   stripePost,
   stripeGet,
+  checkStripeAccount,
+  eventAccountMismatch,
 } from '../_lib/stripe.js';
 import { sendMetaEvent } from '../_lib/metaCapi.js';
 
@@ -77,6 +79,18 @@ import { sendMetaEvent } from '../_lib/metaCapi.js';
 //                 away from a user it resolves to, the safe direction.
 //                 /api/checkout cannot start a purchase in this state, so no
 //                 buyer of ours is lost to it.
+//
+// The account. The signing secret binds a delivery to the one endpoint, and so
+// to the one Stripe account, it was made on: a delivery from any other
+// account fails the signature (401). On top of that, with STRIPE_ACCOUNT_ID
+// set:
+//   - an event naming another account (event.account, present on Connect
+//     events only) is answered 400, logged, and not recorded;
+//   - when STRIPE_SECRET_KEY belongs to another account than the expected
+//     one, the reads this handler makes would go to the wrong account: 500,
+//     nothing recorded, and Stripe retries once the key is fixed.
+// Both checks run before stripe_events is consulted, so the idempotency
+// below is unchanged.
 //
 // The Supabase user is client_reference_id / metadata.user_id, both set by
 // /api/checkout to the auth uid, with a fallback lookup by the Stripe customer
@@ -282,6 +296,13 @@ export default async function handler(req, res) {
   if (!EVENT_ID_RE.test(id)) return res.status(400).json({ error: 'missing event id' });
   const type = String(event?.type || '');
   const obj = event?.data?.object || {};
+
+  if (eventAccountMismatch(event)) {
+    console.error(`stripe-webhook: ACCOUNT MISMATCH: event ${id} (${type}) names ${event.account}, STRIPE_ACCOUNT_ID expects ${process.env.STRIPE_ACCOUNT_ID}`);
+    return res.status(400).json({ error: 'stripe-account-mismatch' });
+  }
+  const account = await checkStripeAccount(`webhook ${id}`);
+  if (!account.ok) return res.status(500).json({ error: account.reason });
 
   try {
     if (await stripeEventSeen(id)) {

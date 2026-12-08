@@ -2,6 +2,97 @@
 
 Uygulama abonelikleri Stripe Checkout ile satar, planı Stripe webhook'u ile Supabase'deki `profiles.plan` alanına yazar. Kurulum 15 dakika sürer; hiçbir kod değişikliği gerekmez.
 
+## 0. FundoCap'in kendi Stripe hesabına geçiş (Aralık 2026)
+
+FundoCap ödemeleri önceden MasaQR ile paylaşılan Stripe hesabında
+(`acct_1SSMRGLuNDo4OEJ1`) açılıyordu ve ödeme sayfasında "MasaQR" adı görünüyordu.
+Hangi hesabın kullanıldığına **yalnızca ortam değişkenleri** karar verir; kodda
+gömülü fiyat, ürün ya da hesap kimliği yoktur. Geçişte aktif FundoCap abonesi
+yoktu ve hiçbir profilde `stripe_customer_id` kayıtlı değildi, yani taşınacak
+müşteri yok.
+
+**Hesap kontrolü (`STRIPE_ACCOUNT_ID`).** Ödeme oturumu (`/api/checkout`),
+müşteri portalı (`/api/portal`) ve bildirim (`/api/stripe-webhook`), gizli
+anahtarın hangi hesaba ait olduğunu Stripe'a sorar (`GET /v1/account`, saatte bir
+kez) ve `STRIPE_ACCOUNT_ID` ile karşılaştırır. Uyuşmazsa:
+
+- ödeme/portal oturumu **açılmaz**, kullanıcı hata mesajı görür (HTTP 500,
+  `stripe-account-mismatch`);
+- bildirim **işlenmez**, 500 döner ve Stripe düzeltmeden sonra tekrar gönderir;
+  olayda (Connect olaylarında olduğu gibi) başka bir `account` yazıyorsa 400 döner;
+- Vercel loglarına `stripe: ACCOUNT MISMATCH …` satırı iki hesap kimliğiyle
+  düşer (anahtarın kendisi asla loglanmaz).
+
+`STRIPE_ACCOUNT_ID` boşsa kontrol atlanır ve bir uyarı loglanır. Değer `acct_…`
+biçiminde değilse ödeme ve bildirim reddedilir. Normal (Connect olmayan)
+bildirimlerde hesap kimliği bulunmaz; bildirimin hangi hesaptan geldiğini imza
+anahtarı (`whsec_…`) kanıtlar, çünkü her bildirim bağlantısının kendi anahtarı
+vardır. Eski hesaptan gelen bir bildirim yeni anahtarla 401 alır.
+
+**Yeni hesapta elle yapılacaklar**
+
+1. Settings → Business → Public details: işletme adı **FundoCap**, destek e-postası,
+   logo/renk (Branding). Kart ekstresi adı (statement descriptor): `FUNDOCAP`.
+2. Product catalog: 1. adımdaki dört USD fiyatı oluştur (₺ fiyat **oluşturulmuyor**).
+3. Developers → Webhooks: 2. adımdaki bağlantıyı, olayların hepsiyle aç; imza
+   anahtarını (`whsec_…`) al.
+4. Customer portal'ı etkinleştir (3a), Smart Retries'ı 3 güne ayarla (3b).
+5. Settings → Account details'tan hesap kimliğini (`acct_…`) al.
+
+**Vercel → Project `13-f-radar` → Settings → Environment Variables (Production)**
+
+| Değişken | İşlem |
+|---|---|
+| `STRIPE_SECRET_KEY` | yeni hesabın `sk_live_…` anahtarıyla **güncelle** |
+| `STRIPE_WEBHOOK_SECRET` | yeni bildirim bağlantısının `whsec_…` anahtarıyla **güncelle** |
+| `STRIPE_PRICE_MONTHLY` | yeni hesabın `price_…` kimliğiyle **güncelle** |
+| `STRIPE_PRICE_YEARLY` | yeni hesabın `price_…` kimliğiyle **güncelle** |
+| `STRIPE_PRICE_MONTHLY_TR` | yeni hesabın `price_…` kimliğiyle **güncelle** |
+| `STRIPE_PRICE_YEARLY_TR` | yeni hesabın `price_…` kimliğiyle **güncelle** |
+| `STRIPE_ACCOUNT_ID` | **yeni ekle**: yeni hesabın `acct_…` kimliği |
+| `STRIPE_PRICE_MONTHLY_TRY` | **Vercel'den sil** (₺ fiyat yok; eski hesabın kimliği kalırsa TR ziyaretçisinin ödemesi bozulur) |
+| `STRIPE_PRICE_YEARLY_TRY` | **Vercel'den sil** (aynı sebep) |
+| `STRIPE_PRICE_LEGACY` | **Vercel'den sil** (eski hesabın fiyatlarıdır; aktif abone yok) |
+| `STRIPE_API_BASE` | Production'da **tanımlı olmamalı** (yalnızca testler için) |
+
+Değişkenler girildikten sonra **tek bir Redeploy** yap. Eski hesaptaki bildirim
+bağlantısı (`we_1UD6KPLuNDo4OEJ1Kb3zrs9U`) yeni hesap doğrulanana kadar açık
+kalabilir: yeni `whsec_` ile imzası tutmayacağı için 401 alır ve hiçbir şeyi
+değiştirmez. Doğrulamadan sonra eski hesapta kapat.
+
+**Geçiş sonrası kontrol listesi**
+
+1. *Doğru hesap:* Vercel → Logs'ta `ACCOUNT MISMATCH` ya da
+   `STRIPE_ACCOUNT_ID not set` satırı **olmamalı**.
+2. *Sayfada "FundoCap":* Çıkış yapılmış bir tarayıcıda yeni bir hesapla giriş yap
+   → Fiyatlandırma → **Abone Ol**. Açılan Stripe sayfasında:
+   - sol üstte **FundoCap** adı/logosu (MasaQR değil);
+   - tutar $19,90/ay (TR IP'den $10/ay);
+   - adres çubuğundaki `cs_live_…` oturumu **yeni** hesabın Dashboard'ında
+     Payments → Checkout sessions altında görünmeli; eski hesapta görünmemeli.
+3. *Gerçek ödeme:* Kendi kartınla ödemeyi tamamla (sonra iade edilecek).
+   `/account?checkout=success` açılır, birkaç saniye içinde plan **PRO** olur.
+4. *Bildirim 200:* Yeni hesap → Developers → Webhooks → bağlantı → son teslimatlar:
+   `checkout.session.completed` için
+   `200 {"ok":true,"duplicate":false,…,"result":"applied","plan":"pro"}`;
+   `customer.subscription.created` de 200. **Resend** ile tekrar gönder →
+   `200 {"ok":true,"duplicate":true,…}` (tekrar-işleme koruması çalışıyor).
+5. *Veritabanı (Supabase `fundocap` → SQL Editor, salt okunur):*
+   ```sql
+   select id, plan, plan_expires, stripe_customer_id, stripe_subscription_id
+   from profiles where stripe_customer_id is not null;
+   select id, type, outcome, processed_at from stripe_events
+   order by processed_at desc limit 5;
+   ```
+   Profil: `plan = 'pro'`, `plan_expires` yaklaşık bir ay sonrası,
+   `stripe_customer_id` = yeni hesaptaki `cus_…`. Olaylar: `outcome = 'applied'`.
+6. *Portal:* Hesap sayfasında **Aboneliği yönet** → portal açılır, üstte FundoCap adı.
+7. *Temizlik:* Test aboneliğini portaldan ya da Dashboard'dan **hemen iptal et**
+   ve ödemeyi iade et (sıra önemli: önce iptal, sonra iade; bkz. webhook notu).
+   `customer.subscription.deleted` 200 dönmeli ve profil `free` olmalı.
+8. Hepsi tamamsa eski (MasaQR) hesaptaki `we_1UD6KPLuNDo4OEJ1Kb3zrs9U`
+   bağlantısını kapat.
+
 ## 1. Ürün ve fiyatlar (Stripe Dashboard → Product catalog)
 
 Tek bir ürün ("Fundocap Pro") altında dört **recurring** fiyat oluştur:
@@ -117,6 +208,7 @@ sabiti de büyüt.
 | `STRIPE_PRICE_YEARLY_TR` | `price_…` |
 | `STRIPE_PRICE_MONTHLY_TRY` | `price_…` (₺; isteğe bağlı, varsa TR'de ₺ gösterilir) |
 | `STRIPE_PRICE_YEARLY_TRY` | `price_…` (₺) |
+| `STRIPE_ACCOUNT_ID` | `acct_…` — gizli anahtarın ait olması gereken hesap (bkz. 0. bölüm) |
 | `SUPABASE_URL` | Supabase → Settings → API → Project URL (sunucu: plan kontrolü `is_pro()`) |
 | `SUPABASE_ANON_KEY` | Supabase → Settings → API → anon public (sunucu) |
 | `VITE_SUPABASE_URL` | aynı Project URL — istemci paketine build'de gömülür |

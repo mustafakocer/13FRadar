@@ -36,4 +36,10 @@ const px = process.env.VITE_META_PIXEL_ID || '';
 const pxSrv = process.env.META_PIXEL_ID || '';
 if ((px || pxSrv) && px !== pxSrv) console.warn(`meta: VITE_META_PIXEL_ID (${px || 'unset'}) and META_PIXEL_ID (${pxSrv || 'unset'}) differ — set both to the same pixel id (docs/META-KURULUM.md)`);
 if (pxSrv && !process.env.META_CAPI_TOKEN) console.warn('meta: META_PIXEL_ID set without META_CAPI_TOKEN — server events are off');
+// Stripe: the account the secret key belongs to is checked at runtime against
+// STRIPE_ACCOUNT_ID (api/_lib/stripe.js → checkStripeAccount). A warning, not
+// a stop: the value is only verifiable with a call to Stripe.
+const acct = process.env.STRIPE_ACCOUNT_ID || '';
+if (process.env.STRIPE_SECRET_KEY && !acct) console.warn('stripe: STRIPE_SECRET_KEY set without STRIPE_ACCOUNT_ID — the account behind the key is not verified (docs/STRIPE-KURULUM.md §0)');
+if (acct && !/^acct_[A-Za-z0-9]+$/.test(acct)) console.warn(`stripe: STRIPE_ACCOUNT_ID is not an acct_… id — checkout and the webhook will refuse until it is fixed`);
 console.log(`env ok (SITE_URL=${site || (production ? CANONICAL_SITE : '(unset, non-production)')})`);

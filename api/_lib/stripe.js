@@ -13,6 +13,8 @@ import axios from 'axios';
 //   STRIPE_PRICE_YEARLY_TRY   price_… (₺)
 //   STRIPE_PRICE_LEGACY       price_…,price_… retired prices that still have
 //                             subscribers (optional; see ownPriceIds)
+//   STRIPE_ACCOUNT_ID         acct_… the account the secret key must belong to
+//                             (see checkStripeAccount)
 // Which of these a visitor gets is decided in plans.js (planCatalog).
 // STRIPE_API_BASE points the client at a stand-in during tests.
 const apiBase = () => (process.env.STRIPE_API_BASE || 'https://api.stripe.com').replace(/\/$/, '');
@@ -76,6 +78,76 @@ export function subscriptionOwner(sub, env = process.env) {
   const own = ownPriceIds(env);
   if (!own.size) return 'unconfigured';
   return subscriptionPriceIds(sub).some((id) => own.has(id)) ? 'own' : 'foreign';
+}
+
+// ---- which Stripe account is this? -----------------------------------------
+// The secret key decides the account a checkout opens on, and a key left over
+// from another business sends FundoCap buyers to that business's checkout page
+// under its name. STRIPE_ACCOUNT_ID names the account the key must belong to;
+// checkStripeAccount asks Stripe whose key it is (GET /v1/account) and refuses
+// when the two differ. The answer is kept for an hour per key, so a warm
+// function asks once. Unset, the check is skipped with one warning: the code
+// can ship before the variable is entered.
+export const ACCOUNT_ID_RE = /^acct_[A-Za-z0-9]+$/;
+const ACCOUNT_TTL_MS = 60 * 60 * 1000;
+let accountMemo = null; // { key, id, at } — the key itself never leaves this module
+let warnedUnset = false;
+
+export function resetStripeAccountCache() {
+  accountMemo = null;
+  warnedUnset = false;
+}
+
+// The id of the account the configured secret key belongs to.
+export async function keyAccountId({ now = Date.now() } = {}) {
+  const key = process.env.STRIPE_SECRET_KEY || '';
+  if (accountMemo && accountMemo.key === key && now - accountMemo.at < ACCOUNT_TTL_MS) return accountMemo.id;
+  const acct = await call('GET', '/v1/account');
+  const id = String(acct?.id || '');
+  if (!ACCOUNT_ID_RE.test(id)) throw new Error('Stripe /v1/account answered without an account id');
+  accountMemo = { key, id, at: now };
+  return id;
+}
+
+// { ok: true[, skipped: true] } or { ok: false, reason, expected, actual }.
+// Never throws; every refusal is logged with both account ids (never a key).
+// `where` names the caller in the log line.
+export async function checkStripeAccount(where) {
+  const expected = String(process.env.STRIPE_ACCOUNT_ID || '').trim();
+  if (!expected) {
+    if (!warnedUnset) {
+      warnedUnset = true;
+      console.warn('stripe: STRIPE_ACCOUNT_ID not set — the account behind STRIPE_SECRET_KEY is not verified');
+    }
+    return { ok: true, skipped: true };
+  }
+  if (!ACCOUNT_ID_RE.test(expected)) {
+    console.error(`stripe: account check failed at ${where}: STRIPE_ACCOUNT_ID is not an acct_… id`);
+    return { ok: false, reason: 'stripe-account-misconfigured', expected, actual: null };
+  }
+  let actual;
+  try {
+    actual = await keyAccountId();
+  } catch (err) {
+    console.error(`stripe: account check failed at ${where}: could not read the key's account (${err.message || err})`);
+    return { ok: false, reason: 'stripe-account-unverified', expected, actual: null };
+  }
+  if (actual !== expected) {
+    console.error(
+      `stripe: ACCOUNT MISMATCH at ${where}: STRIPE_SECRET_KEY belongs to ${actual}, STRIPE_ACCOUNT_ID expects ${expected}`
+    );
+    return { ok: false, reason: 'stripe-account-mismatch', expected, actual };
+  }
+  return { ok: true };
+}
+
+// An event names an account only when it comes through Connect. One that
+// names another account than ours is never ours; one that names none is
+// bound to our account by the endpoint's signing secret.
+export function eventAccountMismatch(event, env = process.env) {
+  const expected = String(env.STRIPE_ACCOUNT_ID || '').trim();
+  const named = event?.account == null ? '' : String(event.account);
+  return Boolean(expected && named && named !== expected);
 }
 
 // {a: {b: 1}, c: [x]} -> a[b]=1&c[0]=x (Stripe's nested form encoding)

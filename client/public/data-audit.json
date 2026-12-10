@@ -125,7 +125,7 @@
       "key": "returns",
       "path": "client/public/returns.json",
       "metrics": {
-        "tickers": 4106
+        "tickers": 4104
       },
       "findings": [
         {
@@ -139,14 +139,14 @@
       "key": "prices",
       "path": "api/_data/prices/_index.json",
       "metrics": {
-        "series": 5169,
+        "series": 5170,
         "coveragePct": 98.9
       },
       "findings": [
         {
           "rule": "split",
           "severity": "warn",
-          "message": "3 price series with an unverified split-sized break, the oldest from 2026-11-30 (9 days): OPNW, MYND, VRME"
+          "message": "1 price series with an unverified split-sized break, the oldest from 2026-12-01 (9 days): VRME"
         }
       ]
     },

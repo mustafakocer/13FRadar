@@ -1,31 +1,31 @@
 {
  "dataset": "congress",
- "last_run_at": "2026-12-09T07:08:29.587Z",
- "last_success_at": "2026-12-09T07:08:38.399Z",
- "last_filing_date": "2026-12-07",
- "row_count": 14442,
+ "last_run_at": "2026-12-10T05:02:27.454Z",
+ "last_success_at": "2026-12-10T05:02:38.011Z",
+ "last_filing_date": "2026-12-09",
+ "row_count": 14475,
  "member_count": 186,
  "filings": {
-  "total": 1331,
-  "ok": 1177,
-  "scan": 154,
+  "total": 1344,
+  "ok": 1181,
+  "scan": 163,
   "empty": 0,
   "error": 0
  },
  "unmatched": 0,
  "run": {
   "house": {
-   "indexed": 1012,
-   "fetched": 0,
-   "ok": 0,
-   "scan": 0,
+   "indexed": 1024,
+   "fetched": 12,
+   "ok": 3,
+   "scan": 9,
    "empty": 0,
    "error": 0
   },
   "senate": {
-   "indexed": 319,
-   "fetched": 0,
-   "ok": 0,
+   "indexed": 320,
+   "fetched": 1,
+   "ok": 1,
    "paper": 0,
    "empty": 0,
    "error": 0

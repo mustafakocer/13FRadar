@@ -451,13 +451,6 @@
    "table": null,
    "reportDate": "2026-06-30"
   },
-  "0000225816": {
-   "acc": "0000225816-26-000003",
-   "kind": "stale",
-   "declared": null,
-   "table": null,
-   "reportDate": "2026-06-30"
-  },
   "0001534358": {
    "acc": "0001534358-26-000005",
    "kind": "stale",
@@ -563,13 +556,6 @@
    "table": null,
    "reportDate": "2026-06-30"
   },
-  "0001998892": {
-   "acc": "0001140361-26-030171",
-   "kind": "stale",
-   "declared": null,
-   "table": null,
-   "reportDate": "2026-06-30"
-  },
   "0002124549": {
    "acc": "0002085853-26-000744",
    "kind": "stale",
@@ -590,13 +576,6 @@
    "declared": null,
    "table": null,
    "reportDate": "2026-06-30"
-  },
-  "0002167672": {
-   "acc": "0002167672-26-000014",
-   "kind": "stale",
-   "declared": null,
-   "table": null,
-   "reportDate": "2026-03-31"
   },
   "0001862682": {
    "acc": "0001862682-26-000003",
@@ -824,13 +803,6 @@
   },
   "0002150492": {
    "acc": "0002150492-26-000003",
-   "kind": "stale",
-   "declared": null,
-   "table": null,
-   "reportDate": "2026-06-30"
-  },
-  "0002097595": {
-   "acc": "0002085853-26-000678",
    "kind": "stale",
    "declared": null,
    "table": null,

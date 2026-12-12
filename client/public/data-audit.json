@@ -100,7 +100,7 @@
       "key": "universe",
       "path": "client/public/universe.json",
       "metrics": {
-        "rows": 9063
+        "rows": 9064
       },
       "findings": []
     },
@@ -108,8 +108,8 @@
       "key": "latest-holdings",
       "path": "api/_data/latest-holdings.json",
       "metrics": {
-        "filers": 9063,
-        "withRows": 9063
+        "filers": 9064,
+        "withRows": 9064
       },
       "findings": []
     },

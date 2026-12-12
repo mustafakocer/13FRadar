@@ -79,7 +79,7 @@
       "key": "congress",
       "path": "api/_data/congress.json",
       "metrics": {
-        "rows": 14475,
+        "rows": 14480,
         "members": 186,
         "futureDated": 0,
         "orphanRows": 0,

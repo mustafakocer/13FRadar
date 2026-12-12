@@ -1,12 +1,12 @@
 {
  "dataset": "twelvedata",
  "kind": "provider",
- "run_id": "48693343849",
- "last_run_at": "2026-12-11T03:36:24.093Z",
- "last_success_at": "2026-12-11T03:32:19.667Z",
+ "run_id": "48915321789",
+ "last_run_at": "2026-12-12T03:39:36.672Z",
+ "last_success_at": "2026-12-12T03:34:51.840Z",
  "last_error": "1 refusal(s): split table not refreshed — /splits: TwelveData: /splits is available exclusively with grow or pro or ultra or venture or enterprise plans. Consider upgrading your API Key now at https://twelvedata.co",
- "last_error_at": "2026-12-11T03:36:24.093Z",
- "calls_ok": 371,
+ "last_error_at": "2026-12-12T03:39:36.672Z",
+ "calls_ok": 373,
  "refusals": 1,
- "transient_errors": 29
+ "transient_errors": 27
 }

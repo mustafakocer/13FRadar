@@ -167,8 +167,8 @@
       "key": "slugs",
       "path": "api/_data/slugs.json",
       "metrics": {
-        "bySlug": 9146,
-        "byCik": 9146
+        "bySlug": 9147,
+        "byCik": 9147
       },
       "findings": []
     },

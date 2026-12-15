@@ -1,13 +1,13 @@
 {
  "dataset": "congress",
- "last_run_at": "2026-12-15T11:26:21.809Z",
- "last_success_at": "2026-12-14T10:13:27.182Z",
- "last_filing_date": "2026-12-11",
- "row_count": 14481,
+ "last_run_at": "2026-12-15T16:14:15.447Z",
+ "last_success_at": "2026-12-15T16:14:25.457Z",
+ "last_filing_date": "2026-12-14",
+ "row_count": 14493,
  "member_count": 186,
  "filings": {
-  "total": 1348,
-  "ok": 1184,
+  "total": 1351,
+  "ok": 1187,
   "scan": 164,
   "empty": 0,
   "error": 0
@@ -15,15 +15,15 @@
  "unmatched": 0,
  "run": {
   "house": {
-   "indexed": 1028,
-   "fetched": 1,
-   "ok": 1,
+   "indexed": 1031,
+   "fetched": 3,
+   "ok": 3,
    "scan": 0,
    "empty": 0,
    "error": 0
   },
   "senate": {
-   "indexed": 0,
+   "indexed": 320,
    "fetched": 0,
    "ok": 0,
    "paper": 0,
@@ -32,6 +32,6 @@
   }
  },
  "senate_block": null,
- "last_error": "Senate index: Senate eFD: no form token (HTTP 403)",
+ "last_error": null,
  "last_error_at": "2026-12-15T11:26:25.457Z"
 }

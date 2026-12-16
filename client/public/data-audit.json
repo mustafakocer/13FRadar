@@ -68,8 +68,8 @@
       "key": "insiders",
       "path": "api/_data/insiders.json",
       "metrics": {
-        "rows": 90832,
-        "companies": 4606,
+        "rows": 89604,
+        "companies": 4598,
         "futureDated": 0,
         "duplicateIds": 0
       },
@@ -91,7 +91,7 @@
       "key": "insiders-teaser",
       "path": "client/public/insiders-teaser.json",
       "metrics": {
-        "total": 19135,
+        "total": 19030,
         "penny": 9
       },
       "findings": []

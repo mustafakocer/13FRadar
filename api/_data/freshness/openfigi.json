@@ -1,12 +1,12 @@
 {
  "dataset": "openfigi",
  "kind": "provider",
- "run_id": "49194440313",
- "last_run_at": "2026-12-14T03:49:19.254Z",
- "last_success_at": "2026-12-14T03:49:19.254Z",
+ "run_id": "49696172528",
+ "last_run_at": "2026-12-16T03:40:03.409Z",
+ "last_success_at": "2026-12-16T03:40:03.409Z",
  "last_error": null,
  "last_error_at": null,
- "calls_ok": 14,
+ "calls_ok": 13,
  "refusals": 0,
  "transient_errors": 0
 }

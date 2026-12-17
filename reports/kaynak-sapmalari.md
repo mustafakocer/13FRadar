@@ -13,9 +13,9 @@ Her gece, 13F verisi yenilendikten sonra her fonun bizim hesapladığımız topl
 |  | Front Street Capital Management, Inc. (0001683182) | 2933 | $802.7 mn | $8.02 mlr | -90% | ×10 fark: kapakta basamak hatası ya da tabloda ×10 yazılmış satır olabilir | [SEC](https://www.sec.gov/Archives/edgar/data/1683182/000168318226000005/) |
 |  | Gemsstock Ltd. (0001724140) | 1474 | $2.33 mlr | $804.7 mn | +189.1% | Bizimki yüksek: fonun beyanı eksik/hatalı ya da bizde fazla satır | [SEC](https://www.sec.gov/Archives/edgar/data/1724140/000172414026000015/) |
 |  | Advisors Preferred, LLC (0001598841) | 2691 | $915.5 mn | $705.6 mn | +29.7% | Bizimki yüksek: fonun beyanı eksik/hatalı ya da bizde fazla satır | [SEC](https://www.sec.gov/Archives/edgar/data/1598841/000159884126000004/) |
-|  | M3 Wealth Management, LLC (0002109365) | 7219 | $158.4 mn | $15.8 mn | +902.2% | ×10 fark: kapakta basamak hatası ya da tabloda ×10 yazılmış satır olabilir | [SEC](https://www.sec.gov/Archives/edgar/data/2109365/000176538026000452/) |
+|  | M3 Wealth Management, LLC (0002109365) | 7218 | $158.4 mn | $15.8 mn | +902.2% | ×10 fark: kapakta basamak hatası ya da tabloda ×10 yazılmış satır olabilir | [SEC](https://www.sec.gov/Archives/edgar/data/2109365/000176538026000452/) |
 |  | SPRUCEGROVE INVESTMENT MANAGEMENT LTD (0001234074) | 4298 | $428.5 mn | $372.9 mn | +14.9% | Bizimki yüksek: fonun beyanı eksik/hatalı ya da bizde fazla satır | [SEC](https://www.sec.gov/Archives/edgar/data/1234074/000119312526459728/) |
-|  | Gullane Capital, LLC (0002068251) | 8759 | $1.5 mn | $23.2 mn | -93.7% | Bizimki düşük: bizde eksik satır ya da işlenmemiş düzeltme bildirimi olabilir | [SEC](https://www.sec.gov/Archives/edgar/data/2068251/000206825126000006/) |
+|  | Gullane Capital, LLC (0002068251) | 8760 | $1.5 mn | $23.2 mn | -93.7% | Bizimki düşük: bizde eksik satır ya da işlenmemiş düzeltme bildirimi olabilir | [SEC](https://www.sec.gov/Archives/edgar/data/2068251/000206825126000006/) |
 |  | Crestmont Private Wealth LLC (0001873372) | 4763 | $355.9 mn | $335.9 mn | +6% | Bizimki yüksek: fonun beyanı eksik/hatalı ya da bizde fazla satır | [SEC](https://www.sec.gov/Archives/edgar/data/1873372/000198615226000184/) |
 
 ## İncelendi — fonun kapak hatası
@@ -43,7 +43,7 @@ Fon özet sayfasında, SEC'e yüklediği tablodan çok daha fazla satır beyan e
 
 | | Fon | Sıra | Bizim toplam | SEC beyanı | Fark | Olası neden | Bildirim |
 |---|---|---|---|---|---|---|---|
-|  | THURSTON, SPRINGER, MILLER, HERD & TITAK, INC. (0000319933) | 8505 | $61.1 mn | $3.40 mlr | -98.2% | Fonun tablosu eksik (incelendi) | [SEC](https://www.sec.gov/Archives/edgar/data/319933/000031993326000014/) |
+|  | THURSTON, SPRINGER, MILLER, HERD & TITAK, INC. (0000319933) | 8506 | $61.1 mn | $3.40 mlr | -98.2% | Fonun tablosu eksik (incelendi) | [SEC](https://www.sec.gov/Archives/edgar/data/319933/000031993326000014/) |
 |  | GRIMES & Co WEALTH MANAGEMENT, LLC (0001321993) | 987 | $4.26 mlr | $4.80 mlr | -11.2% | Fonun tablosu eksik (incelendi) | [SEC](https://www.sec.gov/Archives/edgar/data/1321993/000132199326000006/) |
 
 ## İncelendi — fon önceki çeyreğin tablosunu eklemiş
@@ -81,7 +81,7 @@ Gece kontrolü kendisi kapattı: fark ±%2 içinde, satır sayısı kapakla ayn�
 | | Fon | Sıra | Bizim toplam | SEC beyanı | Fark | Olası neden | Bildirim |
 |---|---|---|---|---|---|---|---|
 |  | HARVEY CAPITAL MANAGEMENT INC (0001119032) | 3818 | $516.5 mn | $511.3 mn | +1% | Küçük fark (otomatik) | [SEC](https://www.sec.gov/Archives/edgar/data/1119032/000111903226000014/) |
-|  | Ruggiero Investments, Inc. (0002110677) | 7750 | $132.5 mn | $131.1 mn | +1.1% | Küçük fark (otomatik) | [SEC](https://www.sec.gov/Archives/edgar/data/2110677/000211067726000005/) |
+|  | Ruggiero Investments, Inc. (0002110677) | 7751 | $132.5 mn | $131.1 mn | +1.1% | Küçük fark (otomatik) | [SEC](https://www.sec.gov/Archives/edgar/data/2110677/000211067726000005/) |
 
 ## Otomatik düzeltildi — fonun tablosunda ×10 yazılmış satırlar
 

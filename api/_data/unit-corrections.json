@@ -1,5 +1,5 @@
 {
- "updatedAt": "2026-12-07T01:50:23.036Z",
+ "updatedAt": "2026-12-17T01:51:12.390Z",
  "count": 404,
  "corrections": [
   {
@@ -2773,6 +2773,16 @@
    "source": "latest-holdings"
   },
   {
+   "cik": "0002114319",
+   "name": "Cygnus Capital Advisors, LLC",
+   "period": "2026-09-30",
+   "acc": "0002114319-26-000008",
+   "filed": "2026-12-15",
+   "factor": 1000,
+   "reason": "median implied share price outside any traded price: thousands written into a dollars filing",
+   "source": "latest-holdings"
+  },
+  {
    "cik": "0002133354",
    "name": "Forum Finance Group S.A.",
    "period": "2026-09-30",
@@ -2961,16 +2971,6 @@
    "factor": 1000,
    "reason": "median implied price ÷ close = 0.00100 over 7 priced rows (100% agree): thousands written into a dollars filing",
    "source": "guru-history"
-  },
-  {
-   "cik": "0002114319",
-   "name": "Cygnus Capital Advisors, LLC",
-   "period": "2026-06-30",
-   "acc": "0002114319-26-000007",
-   "filed": "2026-09-03",
-   "factor": 1000,
-   "reason": "median implied price ÷ close = 0.00100 over 21 priced rows (95% agree): thousands written into a dollars filing",
-   "source": "latest-holdings"
   },
   {
    "cik": "0002149835",

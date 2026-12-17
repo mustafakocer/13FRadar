@@ -125,7 +125,7 @@
       "key": "returns",
       "path": "client/public/returns.json",
       "metrics": {
-        "tickers": 4171
+        "tickers": 4188
       },
       "findings": []
     },
@@ -133,10 +133,16 @@
       "key": "prices",
       "path": "api/_data/prices/_index.json",
       "metrics": {
-        "series": 5217,
+        "series": 5224,
         "coveragePct": 98.9
       },
-      "findings": []
+      "findings": [
+        {
+          "rule": "split",
+          "severity": "warn",
+          "message": "1 price series with an unverified split-sized break, the oldest from 2026-12-07 (10 days): IGC"
+        }
+      ]
     },
     {
       "key": "splits",
@@ -184,7 +190,7 @@
       "key": "filer-states",
       "path": "client/public/filer-states.json",
       "metrics": {
-        "filers": 8422
+        "filers": 8423
       },
       "findings": []
     },

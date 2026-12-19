@@ -43,7 +43,7 @@
         "options": 60,
         "withTicker": 1980,
         "withSector": 1791,
-        "withCap": 1727
+        "withCap": 1726
       },
       "findings": []
     },
@@ -125,7 +125,7 @@
       "key": "returns",
       "path": "client/public/returns.json",
       "metrics": {
-        "tickers": 4197
+        "tickers": 4174
       },
       "findings": []
     },
@@ -133,10 +133,16 @@
       "key": "prices",
       "path": "api/_data/prices/_index.json",
       "metrics": {
-        "series": 5229,
+        "series": 5246,
         "coveragePct": 98.9
       },
-      "findings": []
+      "findings": [
+        {
+          "rule": "split",
+          "severity": "warn",
+          "message": "1 price series with an unverified split-sized break, the oldest from 2026-12-11 (8 days): DPU"
+        }
+      ]
     },
     {
       "key": "splits",
@@ -184,7 +190,7 @@
       "key": "filer-states",
       "path": "client/public/filer-states.json",
       "metrics": {
-        "filers": 8423
+        "filers": 8424
       },
       "findings": []
     },

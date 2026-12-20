@@ -100,7 +100,7 @@
       "key": "universe",
       "path": "client/public/universe.json",
       "metrics": {
-        "rows": 9065
+        "rows": 9068
       },
       "findings": []
     },
@@ -108,8 +108,8 @@
       "key": "latest-holdings",
       "path": "api/_data/latest-holdings.json",
       "metrics": {
-        "filers": 9065,
-        "withRows": 9065
+        "filers": 9068,
+        "withRows": 9068
       },
       "findings": []
     },
@@ -173,8 +173,8 @@
       "key": "slugs",
       "path": "api/_data/slugs.json",
       "metrics": {
-        "bySlug": 9147,
-        "byCik": 9147
+        "bySlug": 9148,
+        "byCik": 9148
       },
       "findings": []
     },

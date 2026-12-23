@@ -125,7 +125,7 @@
       "key": "returns",
       "path": "client/public/returns.json",
       "metrics": {
-        "tickers": 4193
+        "tickers": 4183
       },
       "findings": []
     },
@@ -133,10 +133,16 @@
       "key": "prices",
       "path": "api/_data/prices/_index.json",
       "metrics": {
-        "series": 5258,
+        "series": 5264,
         "coveragePct": 99
       },
-      "findings": []
+      "findings": [
+        {
+          "rule": "split",
+          "severity": "warn",
+          "message": "5 price series with an unverified split-sized break, the oldest from 2026-12-14 (9 days): TRNR, BOLD, CDT, KAPA, MTEK"
+        }
+      ]
     },
     {
       "key": "splits",
@@ -184,7 +190,7 @@
       "key": "filer-states",
       "path": "client/public/filer-states.json",
       "metrics": {
-        "filers": 8425
+        "filers": 8428
       },
       "findings": []
     },

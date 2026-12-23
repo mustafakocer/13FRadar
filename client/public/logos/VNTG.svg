@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg data-bbox="-117.671 -52.531 621.671 527.964" overflow="hidden" xmlns="http://www.w3.org/2000/svg" height="467" width="504" data-type="ugc">
+    <g>
+        <defs>
+            <linearGradient id="aac7cc7a-9249-4a46-9ef0-56c4dbc86090" spreadMethod="reflect" gradientUnits="userSpaceOnUse" y2="693.845" x2="1126.4" y1="520.155" x1="1203.6">
+                <stop stop-color="#006EC8" offset="0"/>
+                <stop stop-color="#00549A" offset=".31"/>
+                <stop stop-color="#003064" offset=".75"/>
+                <stop stop-color="#002248" offset="1"/>
+            </linearGradient>
+            <linearGradient id="ca2bae60-f4b1-4322-afee-0f260e694fd1" spreadMethod="reflect" gradientUnits="userSpaceOnUse" y2="412.364" x2="209.154" y1="0" x1="209.154">
+                <stop stop-color="#006EC8" offset="0"/>
+                <stop stop-color="#00549A" offset=".31"/>
+                <stop stop-color="#003064" offset=".75"/>
+                <stop stop-color="#002248" offset="1"/>
+            </linearGradient>
+            <clipPath id="5e5f016b-d66a-4ce4-a9e0-5dc6008088b0">
+                <path d="M1282 555v467H778V555h504z"/>
+            </clipPath>
+        </defs>
+        <g transform="translate(-778 -555)" clip-path="url(#5e5f016b-d66a-4ce4-a9e0-5dc6008088b0)">
+            <path fill-rule="evenodd" fill="url(#aac7cc7a-9249-4a46-9ef0-56c4dbc86090)" d="m1048 659 59.49-104H1282l-59.49 104Z"/>
+            <path transform="scale(-1 1) rotate(-19.415 1279.079 3804.533)" fill-rule="evenodd" fill="url(#ca2bae60-f4b1-4322-afee-0f260e694fd1)" d="M0 232.223 253.92 0l164.388 58.184-390.671 354.18L0 232.223Z"/>
+        </g>
+    </g>
+</svg>

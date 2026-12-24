@@ -1,6 +1,6 @@
 {
- "updatedAt": "2026-12-20T01:50:11.447Z",
- "count": 404,
+ "updatedAt": "2026-12-24T01:50:01.832Z",
+ "count": 403,
  "corrections": [
   {
    "cik": "0000019475",
@@ -2901,16 +2901,6 @@
    "factor": 1000,
    "reason": "median implied price ÷ close = 0.00100 over 85 priced rows (100% agree): thousands written into a dollars filing",
    "source": "guru-history"
-  },
-  {
-   "cik": "0001616667",
-   "name": "Pacer Advisors, Inc.",
-   "period": "2026-06-30",
-   "acc": "0000894189-26-022265",
-   "filed": "2026-08-13",
-   "factor": 1000,
-   "reason": "median implied price ÷ close = 0.00100 over 25 priced rows (100% agree): thousands written into a dollars filing",
-   "source": "latest-holdings"
   },
   {
    "cik": "0001664713",

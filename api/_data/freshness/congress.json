@@ -1,7 +1,7 @@
 {
  "dataset": "congress",
- "last_run_at": "2026-12-25T02:46:01.172Z",
- "last_success_at": "2026-12-25T02:46:07.499Z",
+ "last_run_at": "2026-12-25T19:50:05.123Z",
+ "last_success_at": "2026-12-25T19:50:10.923Z",
  "last_filing_date": "2026-12-23",
  "row_count": 16830,
  "member_count": 189,
@@ -16,8 +16,8 @@
  "run": {
   "house": {
    "indexed": 1051,
-   "fetched": 1,
-   "ok": 1,
+   "fetched": 0,
+   "ok": 0,
    "scan": 0,
    "empty": 0,
    "error": 0

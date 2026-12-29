@@ -2,8 +2,14 @@ import { guruHistory, timeHeldLabel } from '../_lib/history.js';
 import { resolveQuarters, resolveTimeHeld, findPositionByTicker, tickerOfPosition } from '../_lib/historyResolve.js';
 import { readSeries } from '../_lib/priceStore.js';
 import { costBasis, gainPct } from '../_lib/costBasis.js';
+import { isPro, noStore } from '../_lib/auth.js';
+import { FREE_ROWS, largestHeld } from '../_lib/freeHoldings.js';
 
-// GET /api/guru-history/:cik            → quarters + timeHeld + cost per CUSIP (public)
+// GET /api/guru-history/:cik            → quarters + timeHeld + cost per CUSIP
+//   Free: timeHeld and cost of the FREE_ROWS largest holdings only, the rows
+//   the free portfolio table shows; `locked` says there are more. Both maps
+//   name every open position, so the whole list is Pro data like the rest of
+//   the book: ?full=1 with a Pro token, never CDN-cached.
 // GET /api/guru-history/:cik/:ticker    → one security's quarter-by-quarter series
 // Served from the precomputed api/_data/guru-history.json; 404 for filers
 // outside the curated set (their history stays behind /api/position-history).
@@ -47,7 +53,7 @@ export function costTable(cik, g) {
   return out;
 }
 
-export default function handler(req, res) {
+export default async function handler(req, res) {
   const cik = String(req.query.cik || '').replace(/\D/g, '').padStart(10, '0');
   const g = guruHistory(cik);
   res.setHeader('Cache-Control', 's-maxage=21600, stale-while-revalidate=604800');
@@ -117,7 +123,20 @@ export default function handler(req, res) {
     });
   }
 
+  const wantFull = req.query.full === '1';
+  const pro = wantFull ? await isPro(req) : false;
+  if (wantFull) noStore(res);
+  let timeHeld = resolveTimeHeld(g);
+  let cost = costTable(cik, g);
+  let locked = false;
+  if (!pro) {
+    const free = largestHeld(g);
+    const only = (map) => Object.fromEntries(Object.entries(map).filter(([cusip]) => free.has(cusip)));
+    locked = Object.keys(timeHeld).length > FREE_ROWS;
+    timeHeld = only(timeHeld);
+    cost = only(cost);
+  }
   const { quarters, unresolved } = resolveQuarters(g);
   if (unresolved) console.log(`guru-history ${cik}: ${unresolved} top-10 entries without a ticker (shown by issuer name)`);
-  res.status(200).json({ cik, name: g.name, quarters, timeHeld: resolveTimeHeld(g), cost: costTable(cik, g), lookback: g.quarters.length, unresolvedTop10: unresolved });
+  res.status(200).json({ cik, name: g.name, quarters, timeHeld, cost, locked, lookback: g.quarters.length, unresolvedTop10: unresolved });
 }

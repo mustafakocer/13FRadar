@@ -178,8 +178,8 @@ export default function Manager({ segment = 'portfolio' }) {
 
   // precomputed 10-year history for curated gurus (404 for other filers)
   const hist = useQuery({
-    queryKey: ['guru-history', cik],
-    queryFn: () => api.guruHistory(cik),
+    queryKey: ['guru-history', cik, isPro],
+    queryFn: () => api.guruHistory(cik, { full: isPro }),
     enabled: !!cik,
     staleTime: 6 * 60 * 60 * 1000,
     retry: 0,
@@ -556,6 +556,7 @@ export default function Manager({ segment = 'portfolio' }) {
               exportName={`13F_${mgr.data.cik}_${filing?.reportDate || ''}.xlsx`}
               timeHeld={hasHist ? hist.data.timeHeld : null}
               cost={hasHist && hist.data.cost ? hist.data.cost : null}
+              historyLocked={Boolean(hasHist && hist.data.locked)}
               form4={form4.data?.count > 0 ? form4.data.byTicker : null}
               guruSlug={guruSlug}
               reportDate={filing?.reportDate || null}

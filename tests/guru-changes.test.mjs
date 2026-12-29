@@ -86,7 +86,8 @@ test('every guru page: the FAQ lists are the Changes lists, and no exit is still
     for (const [text, head, key] of [[buy, 'Yeni alınan', 'new'], [buy, 'Artırılan', 'added'], [sell, 'Azaltılan', 'reduced'], [sell, 'Tamamen çıkılan', 'exited']]) {
       const lines = ch[key].map(label);
       if (!lines.length) assert.ok(!text.includes(`${head}:`), `${g.name}: no ${key}, no sentence`);
-      else assert.ok(text.includes(`${head}: ${trList(lines)}`), `${g.name} ${key}: ${text}`);
+      assert.ok(!text.includes(`${head}:  (`) && !text.includes(`${head}: (`), `${g.name}: a list of no names`);
+      if (lines.length) assert.ok(text.includes(`${head}: ${trList(lines)}`), `${g.name} ${key}: ${text}`);
     }
   }
   assert.ok(pages >= 80, `${pages} guru pages checked`);

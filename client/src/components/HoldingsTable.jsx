@@ -73,10 +73,13 @@ function HistoryPanel({ cik, cusip, type, t }) {
 // estimated average purchase price (api/_lib/costBasis.js) and today's
 // price against it; two more columns, and "biggest wins / losses" is a
 // click on the gain header.
+// historyLocked: timeHeld and cost cover the fund's ten largest holdings today
+// (the free answer). A row of an older filing outside them is marked Pro: a
+// dash would say the fund no longer holds it.
 // form4: { [ticker]: { count, last: { d, k, s, p } } } — the fund's own
 // Form 4 lines (api/guru-form4); a dated badge beside the symbol says the
 // count moved inside the quarter, before the next 13F.
-export default function HoldingsTable({ positions, prevPositions, returns, cik, exportName, total, locked, timeHeld = null, cost = null, form4 = null, guruSlug = null, reportDate = null }) {
+export default function HoldingsTable({ positions, prevPositions, returns, cik, exportName, total, locked, timeHeld = null, cost = null, historyLocked = false, form4 = null, guruSlug = null, reportDate = null }) {
   const { t, lang } = useI18n();
   // "since quarter end" names its start date wherever there is room: the
   // column is measured from the report date, not from the filing day
@@ -118,6 +121,7 @@ export default function HoldingsTable({ positions, prevPositions, returns, cik, 
         heldFrom: p.putCall ? null : timeHeld?.[p.cusip]?.dataFrom || null,
         avgBuy: cost && !p.putCall ? (cost[p.cusip]?.avgBuy ?? null) : null,
         gainPct: cost && !p.putCall ? (cost[p.cusip]?.gainPct ?? null) : null,
+        needsPro: historyLocked && Boolean(timeHeld) && !p.putCall && !timeHeld[p.cusip],
         openedBeforeData: Boolean(cost?.[p.cusip]?.openedBeforeData),
       };
     });
@@ -139,7 +143,7 @@ export default function HoldingsTable({ positions, prevPositions, returns, cik, 
       if (typeof av === 'string') return av.localeCompare(bv) * dir;
       return (av - bv) * dir;
     });
-  }, [positions, prevPositions, hasPrev, returns, filter, sort, timeHeld, cost, reportDate, listedOn]);
+  }, [positions, prevPositions, hasPrev, returns, filter, sort, timeHeld, cost, historyLocked, reportDate, listedOn]);
 
   // free tier sees the top 10 positions only
   const visible = !isPro ? rows.slice(0, 10) : showAll ? rows : rows.slice(0, 100);
@@ -307,6 +311,8 @@ export default function HoldingsTable({ positions, prevPositions, returns, cik, 
                         <Link to={`/guru/${guruSlug}/${p.ticker}`} onClick={(e) => e.stopPropagation()}>
                           {timeHeldLabel(p.held, lang, { dataFrom: p.heldFrom })}
                         </Link>
+                      ) : p.needsPro ? (
+                        <span className="muted">Pro</span>
                       ) : (
                         timeHeldLabel(p.held, lang, { dataFrom: p.heldFrom }) || '—'
                       )}
@@ -322,11 +328,11 @@ export default function HoldingsTable({ positions, prevPositions, returns, cik, 
                   </td>
                   {cost && (
                     <td className="num" data-col="avgBuy" title={p.openedBeforeData ? t('pair.openedBeforeData') : undefined}>
-                      {p.avgBuy != null ? `${fmtPx(p.avgBuy)}${p.openedBeforeData ? '*' : ''}` : '—'}
+                      {p.avgBuy != null ? `${fmtPx(p.avgBuy)}${p.openedBeforeData ? '*' : ''}` : p.needsPro ? <span className="muted">Pro</span> : '—'}
                     </td>
                   )}
                   {cost && (
-                    <td className={`num ${deltaClass(p.gainPct)}`} data-col="gainPct">{fmtPct(p.gainPct)}</td>
+                    <td className={`num ${deltaClass(p.gainPct)}`} data-col="gainPct">{p.needsPro ? <span className="muted">Pro</span> : fmtPct(p.gainPct)}</td>
                   )}
                   <td className={`num ${deltaClass(p.ret1y)}`} data-col="ret1y">{fmtPct(p.ret1y)}</td>
                   <td className={`num ${deltaClass(p.retYtd)}`} data-col="retYtd">{fmtPct(p.retYtd)}</td>

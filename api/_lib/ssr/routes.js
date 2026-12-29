@@ -165,7 +165,7 @@ async function loadManager({ cik, slug, kind, segment = 'portfolio' }) {
   // returns/consensus are only used by the holdings tab and are fetched by
   // the client — keeping them out trims ~40 KB from every guru page
   const h = await invoke(guruHistoryHandler, { cik });
-  if (h.status === 200) seeds.push([['guru-history', cik], h.body]);
+  if (h.status === 200) seeds.push([['guru-history', cik, false], h.body]);
   // the header's one-year figure is the chained 13F return and nothing
   // else, so it has to be in the HTML (a curated guru only; a file read).
   // The quarter-by-quarter rows stay out: no part of the page reads them.

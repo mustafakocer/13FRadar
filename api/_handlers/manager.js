@@ -23,9 +23,11 @@ function updateCard(cik) {
   }
 }
 
-const load = (f) => {
+// Each path is written out in its own require(): the bundler traces literals
+// only, and a file it did not see is simply missing in production.
+const load = (read) => {
   try {
-    return require(f);
+    return read();
   } catch {
     return null;
   }
@@ -34,8 +36,8 @@ const load = (f) => {
 // (api/_lib/accuracy.js), or null when there is nothing to claim.
 let universeRows = null;
 function proof(cik, acc) {
-  universeRows ||= new Map((load('../../client/public/universe.json')?.rows || []).map((r) => [r.cik, r]));
-  return proofFor({ cik, acc, accuracy: load('../../client/public/data-accuracy.json'), row: universeRows.get(padCik(cik)) || null });
+  universeRows ||= new Map((load(() => require('../../client/public/universe.json'))?.rows || []).map((r) => [r.cik, r]));
+  return proofFor({ cik, acc, accuracy: load(() => require('../../client/public/data-accuracy.json')), row: universeRows.get(padCik(cik)) || null });
 }
 
 // What the committed data knows about a filer when EDGAR cannot be read: the

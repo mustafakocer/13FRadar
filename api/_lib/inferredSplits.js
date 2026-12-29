@@ -23,8 +23,13 @@
 //   · one holder alone has to sit within TOL_SINGLE of the ratio (a warrant
 //     at 2.05 is not a 2-for-1), several have to agree with their median;
 //   · a split no later quarter has confirmed yet is only read off the newest
-//     quarter of the whole table (the split is after the latest reports) —
-//     a position last seen years ago proves nothing about today;
+//     quarter most of the funds have reported (the split is after the latest
+//     reports) — a position last seen years ago proves nothing about today;
+//   · an inference stays until something contradicts it. Its evidence keeps
+//     the price that was filed, and every night that price is read against
+//     the archive again. Without this the first fund to report a new quarter
+//     made the quarter before "not the newest" and every unconfirmed split
+//     was dropped overnight, for the weeks until the rest had filed;
 //   · a ticker whose residuals do not form a clean chain (a wrong series
 //     under the ticker: CTVA sits at 6.67 in every quarter) infers nothing
 //     from the first row that does not fit;
@@ -88,9 +93,42 @@ export function rowResidual(row, { applied = [], table = [], close }) {
   return (v / (sh / carried) / close) / known;
 }
 
-// history: guru-history.json; table: splits.json byTicker; closeOf(ticker, date)
+// The price a row was filed at: its value over the shares in the filing.
+function filedPrice(row, applied = []) {
+  let carried = 1;
+  for (const k of applied || []) {
+    const s = parseKey(k);
+    if (s.date > row[0] && s.ratio > 0) carried *= s.ratio;
+  }
+  return row[2] / (row[1] / carried);
+}
+
+// The quarter the tracked funds are on: the newest one half of those still
+// filing have reported. '' without quarter lists.
+export function settledQuarter(history) {
+  const last = Object.values(history?.gurus || {}).map((g) => g.quarters?.at(-1)?.reportDate).filter(Boolean).sort();
+  if (!last.length) return '';
+  // a fund closed years ago does not vote
+  const live = last.filter((d) => (Date.parse(last.at(-1)) - Date.parse(d)) / 86_400_000 <= 200);
+  return [...new Set(live)].reverse().find((q) => live.filter((d) => d >= q).length * 2 >= live.length) || last.at(-1);
+}
+
+// Does an earlier inference still hold? The filed price it was made on, over
+// the archive's close for that day today, less the splits the table has
+// learnt since, still sits on its ratio.
+function stillHolds(s, t, table, closeOf) {
+  const { from, filed } = s?.evidence || {};
+  const close = from && closeOf(t, from);
+  if (!(filed > 0) || !(close > 0) || !(s.ratio > 0)) return false;
+  let known = 1;
+  for (const x of table[t] || []) if (x?.date > from && x.ratio > 0) known *= x.ratio;
+  return near(filed / close / known, s.ratio, TOL_SINGLE);
+}
+
+// history: guru-history.json; table: splits.json byTicker; previous: the
+// byTicker this function answered last night; closeOf(ticker, date)
 // → { byTicker: { T: [{ date, ratio, source, evidence }] }, rejected: [...] }
-export function inferSplits(history, { table = {}, closeOf } = {}) {
+export function inferSplits(history, { table = {}, closeOf, previous = {} } = {}) {
   // ticker → date → residuals over the holders
   const by = new Map();
   for (const g of Object.values(history?.gurus || {})) {
@@ -104,17 +142,22 @@ export function inferSplits(history, { table = {}, closeOf } = {}) {
         let dates = by.get(t);
         if (!dates) by.set(t, (dates = new Map()));
         const a = dates.get(row[0]);
-        if (a) a.push(res);
-        else dates.set(row[0], [res]);
+        const o = { res, filed: filedPrice(row, e.splitsApplied) };
+        if (a) a.push(o);
+        else dates.set(row[0], [o]);
       }
     }
   }
-  let newest = '';
-  for (const dates of by.values()) for (const d of dates.keys()) if (d > newest) newest = d;
+  let settled = settledQuarter(history);
+  if (!settled) for (const dates of by.values()) for (const d of dates.keys()) if (d > settled) settled = d;
   const byTicker = {};
   const rejected = [];
   for (const [t, dates] of by) {
-    const obs = [...dates.entries()].map(([date, a]) => ({ date, m: median(a), n: a.length, agree: a.filter((x) => near(x, median(a))).length })).sort((a, b) => (a.date < b.date ? 1 : -1)); // newest first
+    const obs = [...dates.entries()].map(([date, list]) => {
+      const a = list.map((x) => x.res);
+      const m = median(a);
+      return { date, m, n: a.length, agree: a.filter((x) => near(x, m)).length, filed: list.find((x) => x.res === m).filed };
+    }).sort((a, b) => (a.date < b.date ? 1 : -1)); // newest first
     const out = [];
     let expect = 1; // the residual every older row should show
     let until = null;
@@ -127,8 +170,10 @@ export function inferSplits(history, { table = {}, closeOf } = {}) {
       const step = splitRatio(o.m / expect);
       // one holder: exactly on the ratio; several: most agree with the median
       const enough = o.n === 1 ? splitRatio(o.m / expect, TOL_SINGLE) != null : o.agree >= 2 && o.agree > o.n / 2;
-      // not yet confirmed by a later quarter: only at the table's newest quarter
-      const timely = until != null || o.date === newest;
+      // not yet confirmed by a later quarter: only at the quarter the funds
+      // are on, or where an earlier night already read it and it still holds
+      const known = (previous[t] || []).some((s) => s.evidence?.from === o.date && step != null && near(s.ratio, step, 0.001));
+      const timely = until != null || o.date >= settled || known;
       if (step == null || !enough || !timely) {
         if (Math.abs(Math.log(o.m / expect)) > Math.log(1.25)) rejected.push({ ticker: t, date: o.date, residual: Number((o.m / expect).toPrecision(4)), holders: o.n, why: step == null ? 'not a split ratio' : !enough ? 'too few holders agree' : 'unconfirmed and not the newest quarter' });
         break; // nothing older can be read against an unknown expectation
@@ -137,7 +182,7 @@ export function inferSplits(history, { table = {}, closeOf } = {}) {
         date: dayAfter(o.date),
         ratio: step,
         source: SOURCE,
-        evidence: { from: o.date, until, holders: o.n, residual: Number((o.m / expect).toPrecision(5)) },
+        evidence: { from: o.date, until, holders: o.n, residual: Number((o.m / expect).toPrecision(5)), filed: Number(o.filed.toPrecision(7)) },
       });
       expect *= step;
       until = o.date;
@@ -145,25 +190,37 @@ export function inferSplits(history, { table = {}, closeOf } = {}) {
     if (out.length === 1) byTicker[t] = out;
     else if (out.length > 1) rejected.push({ ticker: t, date: out[0].evidence.from, residual: out[0].evidence.residual, holders: out[0].evidence.holders, why: `${out.length} steps in one series: a wrong close, not a split` });
   }
+  // read on an earlier night off filings that have since been replaced (a
+  // filer's row for the old quarter leaves latest-holdings.json with its next
+  // report), or by too few now to read it afresh: its own evidence stands, unless
+  // the rows still on file for that quarter say otherwise
+  for (const [t, list] of Object.entries(previous || {})) {
+    if (byTicker[t]) continue;
+    const agrees = (s) => {
+      const now = by.get(t)?.get(s.evidence?.from);
+      return !now || near(median(now.map((x) => x.res)), s.ratio);
+    };
+    const kept = (list || []).filter((s) => agrees(s) && stillHolds(s, t, table, closeOf));
+    if (kept.length) byTicker[t] = kept;
+  }
   return { byTicker, rejected: rejected.sort((a, b) => a.ticker.localeCompare(b.ticker)) };
 }
 
 // The newest quarter of every filer, as history rows: the ten largest share
 // lines of ~9,000 filings (latest-holdings.json) next to the tracked funds'
 // books. A split after the last report is read off many holders instead of
-// one or two, and on securities no tracked fund holds. Only the quarter the
-// history ends at, share lines, and filers outside the history (their lines
-// are there already).
+// one or two, and on securities no tracked fund holds. Only reports of the
+// quarter the funds are on or a newer one, share lines, and filers outside
+// the history (their lines are there already).
 export function universeRows(latest, history, tickerOf) {
-  const dates = Object.values(history?.gurus || {}).map((g) => g.quarters?.at(-1)?.reportDate).filter(Boolean).sort();
-  const quarter = dates.at(-1);
+  const quarter = settledQuarter(history);
   const gurus = {};
   for (const [cik, e] of Object.entries(latest || {})) {
-    if (!quarter || e.reportDate !== quarter || history.gurus[cik]) continue;
+    if (!quarter || !(e.reportDate >= quarter) || history.gurus[cik]) continue;
     const positions = {};
     for (const p of e.top || []) {
       const ticker = p.putCall || p.prn ? null : tickerOf(p.cusip);
-      if (ticker) positions[p.cusip] = { ticker, series: [[quarter, p.shares, p.value]] };
+      if (ticker) positions[p.cusip] = { ticker, series: [[e.reportDate, p.shares, p.value]] };
     }
     if (Object.keys(positions).length) gurus[`u${cik}`] = { positions };
   }

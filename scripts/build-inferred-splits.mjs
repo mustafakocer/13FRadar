@@ -37,7 +37,14 @@ try {
 }
 const others = universeRows(latest, history, tickerFor);
 console.log(`inferred splits: reading ${Object.keys(history.gurus).length} tracked books and ${Object.keys(others).length} other filers`);
-const { byTicker, rejected } = inferSplits({ gurus: { ...history.gurus, ...others } }, { table: loadSplits({ inferred: false }), closeOf: closeOn });
+// last night's answer: an inference stays until the evidence contradicts it
+let previous = null;
+try {
+  previous = JSON.parse(fs.readFileSync(OUT, 'utf8'));
+} catch {
+  /* first run */
+}
+const { byTicker, rejected } = inferSplits({ gurus: { ...history.gurus, ...others } }, { table: loadSplits({ inferred: false }), closeOf: closeOn, previous: previous?.byTicker || {} });
 const list = Object.entries(byTicker).sort(([a], [b]) => a.localeCompare(b));
 for (const [t, [s]] of list) {
   console.log(`inferred: ${t} ${s.ratio >= 1 ? `${Number(s.ratio.toPrecision(4))}-for-1` : `1-for-${Number((1 / s.ratio).toPrecision(4))}`} after ${s.evidence.from}${s.evidence.until ? `, by ${s.evidence.until}` : ' (no later report yet)'} — ${s.evidence.holders} holder(s), filed ÷ archived = ${s.evidence.residual}`);
@@ -45,12 +52,6 @@ for (const [t, [s]] of list) {
 console.log(`inferred splits: ${list.length} ticker(s); ${rejected.length} ticker(s) whose filed and archived prices disagree without being a split (a wrong series or mapping, not handled here)`);
 for (const r of rejected.filter((x) => x.holders >= 2)) console.log(`  not a split: ${r.ticker} at ${r.date}, filed ÷ archived = ${r.residual} over ${r.holders} holders (${r.why})`);
 
-let previous = null;
-try {
-  previous = JSON.parse(fs.readFileSync(OUT, 'utf8'));
-} catch {
-  /* first run */
-}
 const next = Object.fromEntries(list);
 if (process.env.INFERRED_DRY === '1') process.exit(0);
 if (previous && JSON.stringify(previous.byTicker) === JSON.stringify(next)) {

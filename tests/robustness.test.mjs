@@ -85,3 +85,8 @@ test('no workflow line is a plain scalar with ": " in it: GitHub refuses the who
     });
   }
 });
+
+test('a data file the functions read is named in a literal require or by vercel.json, or production does not have it', () => {
+  const src = fs.readFileSync(new URL('../api/_handlers/manager.js', import.meta.url), 'utf8');
+  for (const f of ['data-accuracy.json', 'universe.json', 'consensus.json']) assert.ok(src.includes(`require('../../client/public/${f}')`), f);
+});

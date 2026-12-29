@@ -181,7 +181,7 @@ test('the table alone: the 3-for-1 it lacks reads as a +200% purchase (what the 
 test('a split the table lacks is recognised from the implied price: no phantom purchase', () => {
   const { byTicker } = inferSplits(fund(asFiled), { table: {}, closeOf });
   assert.deepEqual(byTicker.X.map((x) => [x.date, x.ratio, x.source]), [['2026-04-01', 3, 'inferred-13f']]);
-  assert.deepEqual(byTicker.X[0].evidence, { from: Q[2], until: Q[3], holders: 1, residual: 3 });
+  assert.deepEqual(byTicker.X[0].evidence, { from: Q[2], until: Q[3], holders: 1, residual: 3, filed: 300 });
   const splits = mergeSplitTables({}, byTicker);
 
   const prev = { positions: [{ cusip: 'X1', issuer: 'X', shares: 100, value: 30000, weight: 10 }] };

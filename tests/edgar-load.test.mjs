@@ -147,5 +147,14 @@ test('dry run reports the plan; an incremental walk merges onto the stored quart
     assert.equal(inc.positions[c].heldQuarters, ref.positions[c].heldQuarters, `${c} held`);
   }
   assert.match(r.stdout, /EDGAR: 0 requests/, 'fixtures: nothing fetched');
+  // step 5: an entry carried over by a failed night still owes a full read
+  const file = JSON.parse(fs.readFileSync(out, 'utf8'));
+  file.gurus[cik].reread = true;
+  fs.writeFileSync(out, JSON.stringify(file));
+  r = run();
+  assert.match(r.stdout, /full, 2 of 2 quarters read/);
+  assert.equal(JSON.parse(fs.readFileSync(out, 'utf8')).gurus[cik].reread, undefined, 'and owes nothing after it');
+  r = run();
+  assert.match(r.stdout, /reusing 2 quarters/);
   fs.rmSync(tmp, { recursive: true, force: true });
 });

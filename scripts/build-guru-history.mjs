@@ -115,16 +115,21 @@ try {
 // stored entries are re-pointed, and the quarters that read the wrong name as
 // a trade restated, before anything is planned on them. A holding the wrong
 // name had closed kept only its last twelve rows; where the filer still holds
-// it, the whole history is read again (from the disk cache, normally).
+// it, the whole history is read again (from the disk cache, normally). That
+// need is written on the entry: a night whose read fails carries the entry
+// over, already renamed, and the next one still has to know. A completed
+// full walk writes a new entry, without the mark.
 const renamed = new Set();
 const reread = new Set();
 for (const [cik, g] of Object.entries(previous)) {
+  if (g.reread) reread.add(cik);
   const was = renamePositions(g);
   if (!was.size) continue;
   renamed.add(cik);
   const n = restateQuarters(g, was);
   const open = new Set(Object.values(g.positions).filter((e) => e.heldQuarters > 0 && e.ticker).map((e) => e.ticker));
   if ([...was.keys()].some((c) => !(g.positions[c].heldQuarters > 0) && open.has(g.positions[c].ticker))) reread.add(cik);
+  if (reread.has(cik)) g.reread = true;
   console.log(`${g.name}: ${[...was].map(([c, t]) => `${t || c} → ${tickerFor(c)}`).join(', ')}; ${n} quarters restated${reread.has(cik) ? ', history read again' : ''}`);
 }
 

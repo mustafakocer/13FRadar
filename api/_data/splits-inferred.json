@@ -1,7 +1,35 @@
 {
- "updatedAt": "2026-12-09T03:40:29.784Z",
+ "updatedAt": "2026-12-29T13:30:20.448Z",
  "note": "Splits missing from splits.json, read off 13F implied prices (api/_lib/inferredSplits.js). Generated — do not edit.",
  "byTicker": {
+  "EFG": [
+   {
+    "date": "2026-10-01",
+    "ratio": 3,
+    "source": "inferred-13f",
+    "evidence": {
+     "from": "2026-09-30",
+     "until": null,
+     "holders": 41,
+     "residual": 3.0003,
+     "filed": 119.83
+    }
+   }
+  ],
+  "EFV": [
+   {
+    "date": "2026-10-01",
+    "ratio": 2,
+    "source": "inferred-13f",
+    "evidence": {
+     "from": "2026-09-30",
+     "until": null,
+     "holders": 64,
+     "residual": 2,
+     "filed": 79.14
+    }
+   }
+  ],
   "ITA": [
    {
     "date": "2026-10-01",
@@ -10,8 +38,37 @@
     "evidence": {
      "from": "2026-09-30",
      "until": null,
-     "holders": 1,
-     "residual": 3
+     "holders": 13,
+     "residual": 3,
+     "filed": 207.18
+    }
+   }
+  ],
+  "LAB": [
+   {
+    "date": "2026-10-01",
+    "ratio": 0.02857142857142857,
+    "source": "inferred-13f",
+    "evidence": {
+     "from": "2026-09-30",
+     "until": null,
+     "holders": 2,
+     "residual": 0.028595,
+     "filed": 0.7406
+    }
+   }
+  ],
+  "LU": [
+   {
+    "date": "2026-10-01",
+    "ratio": 0.1,
+    "source": "inferred-13f",
+    "evidence": {
+     "from": "2026-09-30",
+     "until": null,
+     "holders": 2,
+     "residual": 0.1,
+     "filed": 1.21
     }
    }
   ],
@@ -23,8 +80,23 @@
     "evidence": {
      "from": "2026-09-30",
      "until": null,
-     "holders": 2,
-     "residual": 3
+     "holders": 13,
+     "residual": 3,
+     "filed": 652.03
+    }
+   }
+  ],
+  "SLMT": [
+   {
+    "date": "2026-04-01",
+    "ratio": 0.1,
+    "source": "inferred-13f",
+    "evidence": {
+     "from": "2026-03-31",
+     "until": "2026-09-30",
+     "holders": 1,
+     "residual": 0.1,
+     "filed": 0.784
     }
    }
   ],
@@ -36,8 +108,9 @@
     "evidence": {
      "from": "2026-09-30",
      "until": null,
-     "holders": 9,
-     "residual": 7.9999
+     "holders": 83,
+     "residual": 7.9999,
+     "filed": 1739.89
     }
    }
   ],
@@ -49,8 +122,9 @@
     "evidence": {
      "from": "2026-09-30",
      "until": null,
-     "holders": 3,
-     "residual": 2.9999
+     "holders": 68,
+     "residual": 2.9999,
+     "filed": 568.64
     }
    }
   ]

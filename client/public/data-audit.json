@@ -5,9 +5,9 @@
       "key": "consensus",
       "path": "client/public/consensus.json",
       "metrics": {
-        "managers": 72,
+        "managers": 70,
         "mostHeld": 30,
-        "updates": 72
+        "updates": 70
       },
       "findings": []
     },
@@ -15,35 +15,24 @@
       "key": "consensus-pro",
       "path": "api/_data/consensus-pro.json",
       "metrics": {
-        "managers": 72,
+        "managers": 70,
         "mostHeld": 30,
         "topBought": 20,
         "topSold": 20,
         "newPositions": 40
       },
-      "findings": [
-        {
-          "rule": "lagging",
-          "severity": "warn",
-          "message": "Oaktree Capital (Howard Marks) last reported 2026-06-30, panel median 2026-09-30"
-        },
-        {
-          "rule": "lagging",
-          "severity": "warn",
-          "message": "Cantillon Capital Management last reported 2026-06-30, panel median 2026-09-30"
-        }
-      ]
+      "findings": []
     },
     {
       "key": "guru-stocks",
       "path": "api/_data/guru-stocks.json",
       "metrics": {
-        "managers": 72,
-        "stocks": 1982,
-        "options": 60,
-        "withTicker": 1980,
-        "withSector": 1791,
-        "withCap": 1726
+        "managers": 70,
+        "stocks": 1867,
+        "options": 55,
+        "withTicker": 1865,
+        "withSector": 1765,
+        "withCap": 1700
       },
       "findings": []
     },
@@ -60,7 +49,7 @@
       "path": "client/public/guru-activity.json",
       "metrics": {
         "quarters": 8,
-        "names": 587
+        "names": 592
       },
       "findings": []
     },
@@ -150,10 +139,21 @@
       "key": "security-master",
       "path": "api/_data/security-master.json",
       "metrics": {
-        "resolved": 7537,
-        "unresolved": 151
+        "resolved": 9214,
+        "unresolved": 1470
       },
-      "findings": []
+      "findings": [
+        {
+          "rule": "drift",
+          "severity": "warn",
+          "message": "resolved moved +22.3%, 7537 → 9214"
+        },
+        {
+          "rule": "drift",
+          "severity": "warn",
+          "message": "unresolved moved +873.5%, 151 → 1470"
+        }
+      ]
     },
     {
       "key": "related",
@@ -169,6 +169,49 @@
       "metrics": {
         "bySlug": 9152,
         "byCik": 9152
+      },
+      "findings": []
+    },
+    {
+      "key": "data-accuracy",
+      "path": "client/public/data-accuracy.json",
+      "metrics": {
+        "funds": 98,
+        "checked": 98,
+        "lines": 96657,
+        "compared": 8787
+      },
+      "findings": []
+    },
+    {
+      "key": "guru-cards",
+      "path": "client/public/guru-cards.json",
+      "metrics": {
+        "cards": 98
+      },
+      "findings": []
+    },
+    {
+      "key": "guru-performance",
+      "path": "api/_data/guru-performance.json",
+      "metrics": {
+        "funds": 86
+      },
+      "findings": []
+    },
+    {
+      "key": "fundamentals",
+      "path": "api/_data/fundamentals.json",
+      "metrics": {
+        "tickers": 4753
+      },
+      "findings": []
+    },
+    {
+      "key": "company-names",
+      "path": "api/_data/company-names.json",
+      "metrics": {
+        "names": 10301
       },
       "findings": []
     },

@@ -19,6 +19,8 @@
 // with its amendments applied in filing order — through
 // sec.js getEffectiveHoldings. Everything here is pure; sec.js does the I/O.
 
+import { setWeights } from './bookWeights.js';
+
 export const RESTATEMENT = 'RESTATEMENT';
 export const NEW_HOLDINGS = 'NEW HOLDINGS';
 
@@ -181,7 +183,7 @@ export function applyAmendment(base, amendment, type) {
   }
   positions.sort((a, b) => b.value - a.value);
   const aum = positions.reduce((s, p) => s + (p.value || 0), 0);
-  for (const p of positions) p.weight = aum ? (p.value / aum) * 100 : 0;
+  setWeights(positions, aum);
   return { aum, positions, type: kind, inferred: type !== kind, ...(stated && stated !== kind ? { relabeled: true } : {}) };
 }
 

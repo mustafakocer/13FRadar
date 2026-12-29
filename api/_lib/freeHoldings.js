@@ -41,13 +41,16 @@ export function topCusips(positions = [], rows = FREE_ROWS) {
 // view); `nextTop` the following period's free-view CUSIPs (topCusips), or
 // null when there is none or it could not be read (then only the filing's
 // own top rows are allowed: failing closed).
-export function freeRows(positions = [], filter = [], nextTop = null) {
+//
+// `idOf(cusip)` names the security, so a CUSIP changed between the two
+// filings still finds its row; the same ten securities, never one more.
+export function freeRows(positions = [], filter = [], nextTop = null, idOf = (c) => c) {
   const list = positions || [];
   if (!filter.length) return list.slice(0, FREE_ROWS);
   const allowed = topCusips(list);
   for (const c of nextTop || []) allowed.add(norm(c));
-  const want = new Set(filter.map(norm).filter((c) => allowed.has(c)));
-  return list.filter((p) => want.has(norm(p.cusip)));
+  const want = new Set(filter.map(norm).filter((c) => allowed.has(c)).map(idOf));
+  return list.filter((p) => want.has(idOf(norm(p.cusip))));
 }
 
 // The period filed right after `filing` in a newest-first list13F() list, or

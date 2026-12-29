@@ -106,6 +106,16 @@ jobs:
           node scripts/build-fpi.mjs --report fpi-report.md ${{ inputs.refresh == true && '--refresh' || '' }} 2>&1 | tee fpi-build.log
           cat fpi-report.md >> "$GITHUB_STEP_SUMMARY"
 
+      # Before the commit: a table that fails either gate is not published,
+      # yesterday's stays live. (The conversion gate used to run after the
+      # push, and only told us what readers were already looking at.)
+      - name: Conversion gate
+        run: node scripts/fpi-report.mjs --gate > /dev/null
+      - name: Audit the rebuilt data
+        run: node scripts/audit-data.mjs --only=fpi
+        env:
+          AUDIT_REPORT: '0'
+
       # Commits only on the nightly and manual runs. On a pull request the run
       # reports and gates but does not commit: GitHub's `paths` filter on
       # pull_request looks at the whole PR, so every push would start it, and
@@ -146,9 +156,6 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           ALERT_MENTION: ${{ vars.ALERT_MENTION }}
-
-      - name: Conversion gate
-        run: node scripts/fpi-report.mjs --gate > /dev/null
 
   # Start the morning insider run now (insiders.yml values its lines with
   # tonight's rates). After a failed or self-skipped build too, like the

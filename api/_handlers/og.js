@@ -63,15 +63,15 @@ async function guruCard(cik) {
     const r = await withBudget(invoke(holdings, { cik, acc: f.acc }), 8000);
     if (r?.status === 200) h = r.body;
   }
-  const top = (h?.positions || []).slice(0, 3).map((p) => [p.ticker || clip(p.issuer, 14), `${p.weight.toFixed(1)}% · ${money(p.value)}`]);
+  const top = (h?.positions || []).filter((p) => !p.putCall).slice(0, 3).map((p) => [p.ticker || clip(p.issuer, 14), `${p.weight.toFixed(1)}% · ${money(p.value)}`]);
   return card({
     kicker: `13F PORTFOLIO · ${quarter(f?.reportDate)}`,
     title: m.body.displayName || m.body.name,
     sub: `CIK ${m.body.cik}${f ? ` · filed ${f.filingDate}` : ''}`,
     stats: [
-      ['Portfolio value', money(h?.aum)],
-      ['Positions', h?.count != null ? String(h.count) : '—'],
-      ['Top 10 weight', h ? `${(h.positions || []).slice(0, 10).reduce((s, p) => s + p.weight, 0).toFixed(0)}%` : '—'],
+      ['Portfolio value', money(h ? Math.max(0, h.aum - (h.optionValue || 0)) : null)],
+      ['Positions', h?.count != null ? String(h.shareCount ?? h.count) : '—'],
+      ['Top 10 weight', h?.top10 != null ? `${h.top10.toFixed(0)}%` : '—'],
     ],
     rows: top,
   });

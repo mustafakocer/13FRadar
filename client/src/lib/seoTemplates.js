@@ -1,6 +1,6 @@
 import { fmtMoney, fmtNum, fmtPct, fmtRatio, quarterLabel, withFormatLang } from './format.js';
 import { fundCountLabel, fundCountRounded } from './fundCount.js';
-import { guruAnswerFromPage, stockAnswerFromPage, rankingAnswer, truncate155, RANK_NAME, portfolioValue } from './answerBox.js';
+import { guruAnswerFromPage, stockAnswerFromPage, rankingAnswer, truncate155, RANK_NAME, portfolioValue, topShare, shareLines } from './answerBox.js';
 import { organization, website, guruEntity, guruDataset, corporation, stockDataset, article, itemList } from './jsonld.js';
 
 // Title / description templates per entity type, TR and EN. Every
@@ -31,9 +31,9 @@ function managerSeoText({ lang, cik, manager, filing, holdings, changes = null, 
   if (!cik) return { title: lang === 'tr' ? 'Yükleniyor… | Fundocap' : 'Loading… | Fundocap', path: '/gurus' };
   const name = manager?.displayName || manager?.name || `CIK ${cik}`;
   const qt = quarterText(filing?.reportDate, lang);
-  const top = holdings?.positions?.[0];
+  const top = topShare(holdings?.positions);
   const topTxt = top ? `${top.ticker || top.issuer} (${pct1(top.weight)})` : null;
-  const count = holdings?.count;
+  const count = shareLines(holdings);
   const aum = portfolioValue(holdings);
   const title =
     lang === 'tr'
@@ -379,13 +379,15 @@ export function managerFaq(input) {
 function managerFaqText({ lang, name, filing, holdings, changes }) {
   if (!holdings?.positions?.length || !filing) return [];
   const qt = quarterText(filing.reportDate, lang);
-  const pos = holdings.positions.slice(0, 10);
+  const pos = holdings.positions.filter((p) => !p.putCall).slice(0, 10);
   const top = pos.slice(0, 5).map((p) => `${sym(p)} (${pct1(p.weight)})`);
-  const count = holdings.count ?? holdings.positions.length;
+  const count = shareLines(holdings);
   const has = Boolean(changes?.counts);
   const names = (arr) => list((arr || []).slice(0, 5).map(sym), lang);
   const more = (arr, n) => (n > (arr || []).slice(0, 5).length ? (lang === 'tr' ? ` (toplam ${n})` : ` (${n} in all)`) : '');
-  const c = changes?.counts || {};
+  // a count the build did not keep (null, a partly stored book): the names
+  // alone, without a total
+  const c = Object.fromEntries(Object.entries(changes?.counts || {}).map(([k, v]) => [k, v ?? (changes[k] || []).length]));
   if (lang === 'tr') {
     const bought = [
       c.new ? `Yeni alınan: ${names(changes.new)}${more(changes.new, c.new)}.` : '',
@@ -458,7 +460,7 @@ function stockFaqText({ lang, ticker, company, consensusRow }) {
         `${ticker} için kurumsal duyarlılık boğa mı ayı mı?`,
         consensusRow
           ? `Usta yatırımcı setinde son çeyrekte ${buyers} fon ${ticker} alırken ${sellers} fon sattı; net duyarlılık ${toneTr}.`
-          : `${ticker} usta yatırımcı setinin en çok tutulan 30 hissesi arasında değil; net alım-satım verisi bu sette hesaplanmıyor.`,
+          : `${ticker} usta yatırımcı setinin en çok tutulan 30 hissesi arasında değil; alan ve satan fon sayısı burada yalnızca o liste için gösteriliyor.`,
       ],
     ];
   }
@@ -473,7 +475,7 @@ function stockFaqText({ lang, ticker, company, consensusRow }) {
       `Is institutional sentiment on ${ticker} bullish or bearish?`,
       consensusRow
         ? `Across the superinvestor set, ${buyers} funds bought and ${sellers} funds sold ${ticker} last quarter, so net sentiment is ${tone}.`
-        : `${ticker} is not among the 30 most-held stocks of the superinvestor set, so net buyer/seller counts are not computed for it.`,
+        : `${ticker} is not among the 30 most-held stocks of the superinvestor set, and buyer/seller counts are shown here for that list only.`,
     ],
   ];
 }

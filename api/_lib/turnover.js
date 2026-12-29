@@ -10,7 +10,9 @@
 // It is a trading measure, not a value-change measure: a name that merely
 // went up contributes nothing, a name that was doubled contributes the
 // dollar value of the shares bought. Equity lines only (the caller drops
-// PUT/CALL rows); a snapshot is an effective one (amendments applied), so
+// PUT/CALL rows, and hands in the shares' value as `aum`: a book whose options
+// are counted in the average but not in the trades reads as barely traded —
+// Citadel's 2026 Q3 said 13.9% where the shares turned over five times that); a snapshot is an effective one (amendments applied), so
 // an amendment never shows up as a quarter of 200% turnover.
 //
 // The counts travel with the number so a page can never show "0% turnover"
@@ -24,10 +26,19 @@
 export function turnover(prev, cur, { idOf = null } = {}) {
   if (!prev || !cur) return { turnover: null, traded: null, newCount: 0, exitCount: 0, addCount: 0, reduceCount: 0 };
   const key = (p) => (idOf && idOf(p)) || `${String(p.cusip || '').toUpperCase()}`;
-  const before = new Map();
-  for (const p of prev.positions || []) before.set(key(p), p);
-  const after = new Map();
-  for (const p of cur.positions || []) after.set(key(p), p);
+  // two lines of one book under one identity (a holder caught mid-way through
+  // a change of CUSIP) are one position: added up, never the last one seen
+  const byId = (book) => {
+    const m = new Map();
+    for (const p of book.positions || []) {
+      const k = key(p);
+      const x = m.get(k);
+      m.set(k, x ? { ...x, shares: (x.shares || 0) + (p.shares || 0), value: (x.value || 0) + (p.value || 0) } : p);
+    }
+    return m;
+  };
+  const before = byId(prev);
+  const after = byId(cur);
 
   let traded = 0;
   let newCount = 0;

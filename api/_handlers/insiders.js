@@ -1,15 +1,11 @@
-import axios from 'axios';
 import { parseStringPromise, processors } from 'xml2js';
 import { cached, TTL } from '../_lib/cache.js';
-import { getSubmissions, numCik } from '../_lib/sec.js';
+import { getSubmissions, numCik, secGet } from '../_lib/sec.js';
 import { tickerToCik } from '../_lib/tickers.js';
 import { requirePro } from '../_lib/auth.js';
 import { readServed } from '../_lib/insiderStore.js';
 import { categorize, classify } from '../_lib/insiderClassify.js';
 import { dataFreshness } from '../../client/src/lib/secCalendar.js';
-
-const UA = process.env.SEC_USER_AGENT || 'Fundocap/1.0 (https://www.fundocap.co)';
-const http = axios.create({ timeout: 20000, headers: { 'User-Agent': UA } });
 
 const arr = (x) => (x == null ? [] : Array.isArray(x) ? x : [x]);
 const val = (x) => (x && typeof x === 'object' ? x.value : x) ?? null;
@@ -17,11 +13,11 @@ const val = (x) => (x && typeof x === 'object' ? x.value : x) ?? null;
 async function parseForm4(cik, acc) {
   const accNo = acc.replace(/-/g, '');
   const base = `https://www.sec.gov/Archives/edgar/data/${cik}/${accNo}`;
-  const { data: idx } = await http.get(`${base}/index.json`);
+  const { data: idx } = await secGet(`${base}/index.json`);
   const items = arr(idx?.directory?.item);
   const xml = items.find((i) => /\.xml$/i.test(i.name));
   if (!xml) return [];
-  const { data: raw } = await http.get(`${base}/${xml.name}`, {
+  const { data: raw } = await secGet(`${base}/${xml.name}`, {
     responseType: 'text',
     transformResponse: [(d) => d],
   });

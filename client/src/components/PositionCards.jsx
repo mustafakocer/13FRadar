@@ -54,17 +54,19 @@ export default function PositionCards({ positions, changes }) {
   // the five largest lines of each list (`trimmed`), so the column says how
   // many rows it is not showing rather than passing its length off as the count.
   const c = changes?.counts || {};
-  const hidden = (shown, total) => Math.max(0, total - shown);
-  const hiddenInc = hasPrev ? hidden(increased.length, (c.new || 0) + (c.added || 0)) : 0;
-  const hiddenDec = hasPrev ? hidden(decreased.length, (c.reduced || 0) + (c.exited || 0)) : 0;
-  const moreNote = (n) =>
-    n > 0 && (
+  // null: the build did not keep this quarter's count of a partly stored book
+  const n = (v) => (v == null ? '—' : fmtNum(v));
+  const hidden = (shown, a, b) => (a == null || b == null ? 0 : Math.max(0, a + b - shown));
+  const hiddenInc = hasPrev ? hidden(increased.length, c.new, c.added) : 0;
+  const hiddenDec = hasPrev ? hidden(decreased.length, c.reduced, c.exited) : 0;
+  const moreNote = (rest) =>
+    rest > 0 && (
       changes.trimmed ? (
-        <Link to="/pricing" className="muted small" style={{ display: 'block', marginTop: 8 }} data-more-rows={n}>
-          +{fmtNum(n)} {t('changes.moreRows')} · Pro
+        <Link to="/pricing" className="muted small" style={{ display: 'block', marginTop: 8 }} data-more-rows={rest}>
+          +{fmtNum(rest)} {t('changes.moreRows')} · Pro
         </Link>
       ) : (
-        <div className="muted small" style={{ marginTop: 8 }} data-more-rows={n}>+{fmtNum(n)} {t('changes.moreRows')}</div>
+        <div className="muted small" style={{ marginTop: 8 }} data-more-rows={rest}>+{fmtNum(rest)} {t('changes.moreRows')}</div>
       )
     );
 
@@ -78,7 +80,7 @@ export default function PositionCards({ positions, changes }) {
       </div>
       <div className="card pos-col">
         <h3><Ico icon={TrendingUp} className="text-gain" /> {t('manager.increased')}</h3>
-        {hasPrev && <div className="muted small" style={{ marginTop: -6, marginBottom: 8 }} data-counts="inc">{t('changes.counts.inc').replace('{n}', fmtNum(c.new || 0)).replace('{m}', fmtNum(c.added || 0))}</div>}
+        {hasPrev && <div className="muted small" style={{ marginTop: -6, marginBottom: 8 }} data-counts="inc">{t('changes.counts.inc').replace('{n}', n(c.new)).replace('{m}', n(c.added))}</div>}
         {!hasPrev && <div className="muted small">{t('manager.noPrev')}</div>}
         {increased.map((p) => (
           <Row
@@ -92,7 +94,7 @@ export default function PositionCards({ positions, changes }) {
       </div>
       <div className="card pos-col">
         <h3><Ico icon={TrendingDown} className="text-loss" /> {t('manager.decreased')}</h3>
-        {hasPrev && <div className="muted small" style={{ marginTop: -6, marginBottom: 8 }} data-counts="dec">{t('changes.counts.dec').replace('{n}', fmtNum(c.reduced || 0)).replace('{m}', fmtNum(c.exited || 0))}</div>}
+        {hasPrev && <div className="muted small" style={{ marginTop: -6, marginBottom: 8 }} data-counts="dec">{t('changes.counts.dec').replace('{n}', n(c.reduced)).replace('{m}', n(c.exited))}</div>}
         {!hasPrev && <div className="muted small">{t('manager.noPrev')}</div>}
         {decreased.map((p) => (
           <Row

@@ -24,6 +24,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
+import { correctedTicker } from './cusipCorrections.js';
 
 const require = createRequire(import.meta.url);
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..', '_data');
@@ -71,7 +72,12 @@ export function resetSecurityMaster() {
   dirty = false;
 }
 
-export const securityEntry = (cusip) => load().byCusip[upper(cusip)] || null;
+// A hand correction (cusipCorrections.js) wins over the stored answer.
+export const securityEntry = (cusip) => {
+  const e = load().byCusip[upper(cusip)] || null;
+  const t = correctedTicker(cusip);
+  return t !== undefined && t !== (e?.ticker ?? null) ? { name: null, exchange: null, figi: null, validFrom: null, validTo: null, resolvedAt: null, ...e, ticker: t, source: 'manual' } : e;
+};
 export const tickerFor = (cusip) => securityEntry(cusip)?.ticker || null;
 export const isCusipLike = (s) => /^[A-Z0-9]{8,9}$/.test(String(s || ''));
 
@@ -120,7 +126,7 @@ export function needsLookup(cusips, { now = Date.now(), retryAfterMs = RETRY_AFT
   const seen = new Set();
   for (const raw of cusips) {
     const c = upper(raw);
-    if (!c || seen.has(c) || t.byCusip[c]) continue;
+    if (!c || seen.has(c) || t.byCusip[c] || correctedTicker(c) !== undefined) continue;
     seen.add(c);
     const u = t.unresolved[c];
     if (u?.lastTried && now - Date.parse(u.lastTried) < retryAfterMs) continue;
@@ -154,7 +160,10 @@ export function persist({ force = false } = {}) {
   fs.writeFileSync(MASTER_FILE(), JSON.stringify(t));
   if (!process.env.SECURITY_MASTER_FILE) {
     const flat = {};
-    for (const [c, e] of Object.entries(t.byCusip).sort(([a], [b]) => (a < b ? -1 : 1))) if (e.ticker) flat[c] = e.ticker;
+    for (const [c, e] of Object.entries(t.byCusip).sort(([a], [b]) => (a < b ? -1 : 1))) {
+      const t = correctedTicker(c) === undefined ? e.ticker : correctedTicker(c);
+      if (t) flat[c] = t;
+    }
     fs.writeFileSync(FLAT_FILE(), JSON.stringify(flat));
   }
   dirty = false;

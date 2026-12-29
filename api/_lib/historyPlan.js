@@ -15,6 +15,14 @@ export const FP_VERSION = 'v2';
 export const fingerprint = (filings) =>
   `${FP_VERSION}|` + filings.map((f) => `${f.reportDate}:${f.acc}${f.amendments?.length ? `+${f.amendments.map((a) => a.acc).join('+')}` : ''}`).join(',');
 
+// The quarters the portfolio-value chart, the flow estimate and the one-year
+// return read; within them every row must say what its options were worth
+// (managerHistory.js). The newest row also carries what the filing bought and
+// sold in counts, for the filers whose book is stored in part.
+export const OPTIONS_WINDOW = 13;
+// (absent, not null: a filer's first quarter has nothing to count against)
+const lacks = (q, newest) => q.putCallValue === undefined || (q.putCallValue > 0 && Number.isFinite(q.turnover) && q.turnoverBase !== 'shares') || (newest && (q.addCount === undefined || q.putValue === undefined));
+
 const docSet = (acc, amendments = []) => [acc, ...amendments.map((a) => a.acc)].sort().join('+');
 
 // filings: oldest → newest, from list13F. previous: the stored guru entry.
@@ -24,23 +32,37 @@ const docSet = (acc, amendments = []) => [acc, ...amendments.map((a) => a.acc)].
 //     keep: [reportDate…] — periods whose stored row and position rows are kept }
 export function planRebuild(previous, filings, { force = false, incremental = true } = {}) {
   const fp = fingerprint(filings);
-  if (!force && previous?.fp === fp) return { mode: 'reuse', fp, fetch: [], recompute: new Set(), keep: filings.map((f) => f.reportDate) };
+  const last = filings.slice(-OPTIONS_WINDOW).map((f) => (previous?.quarters || []).find((q) => q.reportDate === f.reportDate));
+  const complete = last.every((q, i) => !q || !lacks(q, i === last.length - 1));
+  if (!force && previous?.fp === fp && complete) return { mode: 'reuse', fp, fetch: [], recompute: new Set(), keep: filings.map((f) => f.reportDate) };
   const stored = new Map((previous?.quarters || []).map((q) => [q.reportDate, docSet(q.acc, (q.amended || []).map((a) => ({ acc: a.acc })))]));
   const v2 = typeof previous?.fp === 'string' && previous.fp.startsWith(`${FP_VERSION}|`);
   if (force || !incremental || !v2 || !stored.size) {
     return { mode: 'full', fp, fetch: filings, recompute: new Set(filings.map((f) => f.reportDate)), keep: [] };
   }
   const changed = filings.filter((f) => stored.get(f.reportDate) !== docSet(f.acc, f.amendments || []));
-  if (!changed.length) {
+  // rows written before the build kept a figure the pages now need: read once
+  // more (from the disk cache, normally) and complete from then on
+  const rows = new Map((previous.quarters || []).map((q) => [q.reportDate, q]));
+  const window = filings.slice(-OPTIONS_WINDOW);
+  const incomplete = window.filter((f, i) => rows.has(f.reportDate) && lacks(rows.get(f.reportDate), i === window.length - 1));
+  if (!changed.length && !incomplete.length) {
     // the fingerprint moved (a quarter fell out of the window) but every period
     // in it is stored as listed
     return { mode: 'reuse', fp, fetch: [], recompute: new Set(), keep: filings.map((f) => f.reportDate) };
   }
-  const recompute = new Set(changed.map((f) => f.reportDate));
-  const first = filings.findIndex((f) => recompute.has(f.reportDate));
-  const fetch = filings.filter((f, i) => recompute.has(f.reportDate) || i === first - 1);
-  const keep = filings.map((f) => f.reportDate).filter((d) => !recompute.has(d));
-  return { mode: 'incremental', fp, fetch, recompute, keep };
+  const changedDates = new Set(changed.map((f) => f.reportDate));
+  const redo = new Set([...changed, ...incomplete].map((f) => f.reportDate));
+  // the quarter after a changed one is measured against it
+  filings.forEach((f, i) => {
+    if (i > 0 && changedDates.has(filings[i - 1].reportDate)) redo.add(f.reportDate);
+  });
+  // every quarter computed needs the one before it, wherever in the window
+  // it sits: with two changed periods apart, the later one used to be
+  // compared with the earlier one instead of with its own previous quarter
+  const fetch = filings.filter((f, i) => redo.has(f.reportDate) || redo.has(filings[i + 1]?.reportDate));
+  const keep = filings.map((f) => f.reportDate).filter((d) => !redo.has(d));
+  return { mode: 'incremental', fp, fetch, recompute: redo, keep };
 }
 
 // How many EDGAR requests a plan costs: a filing is a directory listing and

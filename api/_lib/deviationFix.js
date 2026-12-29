@@ -28,6 +28,8 @@
 //    Anything else stays on the list for a person. An amended filing, or one
 //    whose table cannot be read, is never closed here.
 
+import { setWeights } from './bookWeights.js';
+
 export const SLIP_BAND = [8, 12.5];
 export const SLIP_AFTER = 0.02;
 export const SLIP_CLOSED = 0.8;
@@ -88,7 +90,7 @@ export function applyLineFixes(agg, fixes) {
   if (!changed) return agg;
   positions.sort((a, b) => b.value - a.value);
   const aum = positions.reduce((s, p) => s + p.value, 0);
-  for (const p of positions) p.weight = aum ? (p.value / aum) * 100 : 0;
+  setWeights(positions, aum);
   return { ...agg, aum, positions };
 }
 

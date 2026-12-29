@@ -153,6 +153,10 @@ function expected(f) {
   return { positions, total, rowCount, declared, unit: unitOf(), baseRows };
 }
 
+// The base of every weight: the shares' value, options apart — worked out
+// from the raw lines, not with the code under test.
+const sharesValue = (e) => [...e.positions.values()].reduce((s, p) => s + (p.putCall ? 0 : p.value), 0);
+
 test('fixtures: thirteen real filings, every class the list promises', () => {
   assert.ok(manifest.funds.length >= 12, `only ${manifest.funds.length} funds in the fixture set`);
   for (const f of manifest.funds) {
@@ -210,10 +214,10 @@ for (const f of manifest.funds) {
       assert.ok(x, `${f.name}: ${k} is not in the filing`);
       assert.ok(Math.abs(p.shares - x.shares) <= 0.5, `${f.name} ${k}: shares ${p.shares} against ${x.shares}`);
       assert.ok(Math.abs(p.value - x.value) <= 1, `${f.name} ${k}: value ${p.value} against ${x.value}`);
-      const w = e.total ? (x.value / e.total) * 100 : 0;
+      const w = (x.value / sharesValue(e)) * 100;
       assert.ok(Math.abs(p.weight - w) <= 1e-9, `${f.name} ${k}: weight ${p.weight} against ${w}`);
       assert.equal(Boolean(p.prn), x.prn, `${f.name} ${k}: principal-amount flag`);
-      weights += p.weight;
+      if (!p.putCall) weights += p.weight;
     }
     assert.equal(seen.size, e.positions.size);
     assert.ok(Math.abs(weights - 100) <= 1e-6, `${f.name}: weights sum to ${weights}`);
@@ -241,7 +245,6 @@ for (const f of manifest.funds) {
       assert.ok(x, `${f.name}: stored row ${p.cusip} is not in the filing`);
       assert.ok(Math.abs(p.shares - x.shares) <= 0.5, `${f.name} ${p.cusip}: stored shares ${p.shares} against ${x.shares}`);
       assert.ok(Math.abs(p.value - x.value) <= 1, `${f.name} ${p.cusip}: stored value ${p.value} against ${x.value}`);
-      assert.ok(Math.abs(p.weight - (x.value / e.total) * 100) <= 0.0006, `${f.name} ${p.cusip}: stored weight ${p.weight}`);
       // the i-th stored row is the i-th largest of the filing (ties by value may swap)
       assert.ok(Math.abs(x.value - ranked[i].value) <= 1, `${f.name}: stored row ${i + 1} is not the ${i + 1}th largest position`);
     });
@@ -252,10 +255,14 @@ for (const f of manifest.funds) {
     // and the pipeline reproduces the stored entry field for field
     assert.equal(entry.aum, site.aum);
     assert.equal(entry.count, site.count);
+    // the entry the build writes now, against what the site stored; the weight
+    // is the page's own (latestHoldings.js works it out on read), so it is
+    // held to the filing, not to the figure stored that night
     assert.deepEqual(
-      entry.top.map((p) => [p.cusip, p.putCall || '', p.shares, p.value, p.weight]),
-      site.top.map((p) => [p.cusip, p.putCall || '', p.shares, p.value, p.weight])
+      entry.top.map((p) => [p.cusip, p.putCall || '', p.shares, p.value]),
+      site.top.map((p) => [p.cusip, p.putCall || '', p.shares, p.value])
     );
+    for (const p of entry.top) assert.ok(Math.abs(p.weight - (p.value / sharesValue(e)) * 100) <= 0.0006, `${f.name} ${p.cusip}: weight ${p.weight}`);
     assert.deepEqual((entry.amendments || []).map((a) => [a.acc, a.type]), f.amendments.map((a) => [a.acc, a.type]));
   });
 }

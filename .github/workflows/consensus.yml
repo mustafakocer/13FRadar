@@ -61,6 +61,7 @@ on:
       - 'scripts/build-prices.mjs'
       - 'api/_lib/figi.js'
       - 'api/_lib/sec.js'
+      - 'api/_lib/cusipCorrections.js'
       - 'scripts/build-guru-history.mjs'
       - 'scripts/build-splits.mjs'
       - 'scripts/build-related.mjs'
@@ -226,11 +227,24 @@ jobs:
         run: node scripts/build-filings.mjs
         env:
           SEC_USER_AGENT: 'Fundocap bot (https://www.fundocap.co)'
+      # The proof behind the numbers (/accuracy, one line on every fund page):
+      # the tracked funds whose filing changed, line by line against SEC with
+      # a second parser, and every filer's total against its own cover page.
+      # A mismatch does not hold back the night — the file says so itself, and
+      # the alarm below names the fund.
+      - name: Build data-accuracy.json
+        id: accuracy
+        continue-on-error: true
+        run: node scripts/build-accuracy.mjs 2>&1 | tee "$RUNNER_TEMP/accuracy.log"
+        shell: bash
+        env:
+          SEC_USER_AGENT: 'Fundocap bot (https://www.fundocap.co)'
+          SEC_RPS: '6'
       # The gate. A rebuild that produced something implausible stops here,
       # with the previous data still live, instead of publishing a bad number
       # and waiting for somebody to notice.
       - name: Audit the rebuilt data
-        run: node scripts/audit-data.mjs --only=consensus,consensus-pro,guru-stocks,guru-history,guru-activity,returns,prices,splits,related,filings,filer-states,sector-map,security-master
+        run: node scripts/audit-data.mjs --only=consensus,consensus-pro,guru-stocks,guru-history,guru-activity,returns,prices,splits,related,filings,filer-states,sector-map,security-master,data-accuracy,guru-cards,guru-performance,fundamentals,company-names
         env:
           AUDIT_ALLOW_DRIFT: ${{ inputs.allow_drift == true && '1' || '0' }}
 
@@ -292,6 +306,19 @@ jobs:
             echo "push attempt $i failed, retrying…"; sleep 10
           done
           exit 1
+
+      - name: Accuracy alarm
+        if: ${{ !cancelled() && steps.accuracy.outcome == 'failure' }}
+        run: node scripts/notify.mjs --title "Takip edilen bir fon SEC bildirimiyle tutmuyor" --log "$RUNNER_TEMP/accuracy.log"
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ALERT_MENTION: ${{ vars.ALERT_MENTION }}
+      - name: Close the accuracy alarm on recovery
+        if: ${{ !cancelled() && steps.accuracy.outcome == 'success' }}
+        run: node scripts/notify.mjs --title "Takip edilen bir fon SEC bildirimiyle tutmuyor" --resolve
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ALERT_MENTION: ${{ vars.ALERT_MENTION }}
 
       # Provider refusals (FMP's HTTP 402 "not available under your current
       # subscription", or any other provider) are KNOWN ISSUES: the first one

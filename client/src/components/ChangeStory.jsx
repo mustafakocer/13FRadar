@@ -24,7 +24,8 @@ export default function ChangeStory({ changes }) {
   const { t } = useI18n();
   const listedOn = useListedOn();
   if (!changes?.counts) return null;
-  const c = changes.counts;
+  // a count the build did not keep (null) falls back to "some", never to a wrong total
+  const c = { new: changes.counts.new ?? 0, exited: changes.counts.exited ?? 0 };
   const fresh = changes.new;
   const exited = changes.exited;
   // the largest add and the largest cut, by the money that moved

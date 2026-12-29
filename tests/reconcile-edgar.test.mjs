@@ -12,7 +12,9 @@ const A = raw([['AAA', '', 100, 5000], ['BBB', '', 10, 3000], ['BBB', 'Put', 5, 
 const bookOf = (m) => {
   const positions = [...m.values()].map((p) => ({ cusip: p.cusip, putCall: p.putCall, shares: p.shares, value: p.value })).sort((a, b) => b.value - a.value);
   const aum = positions.reduce((s, p) => s + p.value, 0);
-  for (const p of positions) p.weight = (p.value / aum) * 100;
+  // a weight is a share of the shares' value; an option line sits on the same base
+  const shares = positions.reduce((s, p) => s + (p.putCall ? 0 : p.value), 0);
+  for (const p of positions) p.weight = (p.value / shares) * 100;
   return { aum, positions };
 };
 const storedOf = (full, n = 10) => ({ aum: Math.round(full.aum), count: full.positions.length, top: full.positions.slice(0, n).map((p) => ({ cusip: p.cusip, ...(p.putCall ? { putCall: p.putCall } : {}), shares: p.shares, value: p.value, weight: Number(p.weight.toFixed(3)) })) });

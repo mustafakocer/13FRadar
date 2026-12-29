@@ -7,8 +7,9 @@
 // to the next quarter end (a buy-and-hold of the filed book, rebalanced to
 // the new filing each quarter). Chain the quarters and the stub from the
 // latest quarter end to the last close, and a window of N years is the
-// product of the last 4N quarters and the stub. SPY is read at the same
-// dates. The stored history holds every name that ever ranked in a
+// product of what lies inside it: the quarter it begins in counts only from
+// that day on (partOf below), so "one year" is twelve months, not the up to
+// fifteen that whole quarters add up to. SPY is read at the same dates. The stored history holds every name that ever ranked in a
 // quarter's top hundred, so for a concentrated fund this is the whole book
 // and for a wide one the part that matters; `coverage` says how much of
 // the filed weight was priced, and a quarter below MIN_COVERAGE answers
@@ -23,8 +24,11 @@
 
 export const MIN_COVERAGE = 0.5;
 export const HORIZONS = { y1: 1, y3: 3, y5: 5, y10: 10 }; // years
-// a 13F is due 45 days after the quarter; past 200 days the fund stopped filing
-export const STUB_MAX_DAYS = 200;
+// A book stands for "today" until the next one is due: a quarter (92 days),
+// the 45-day deadline, and two weeks for weekends, holidays and a late filer.
+// It was 200, and a fund that had stopped filing (Oaktree and Cantillon after
+// June 2026) was measured to today for two months on a book it had replaced.
+export const STUB_MAX_DAYS = 150;
 export const daysBetween = (a, b) => (Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86400000;
 
 const round = (x, d = 1) => (Number.isFinite(x) ? Number(x.toFixed(d)) : null);
@@ -56,6 +60,31 @@ export function periodReturn(book, from, to, priceAt) {
   return { ret: coverage >= MIN_COVERAGE ? (acc / w) * 100 : null, coverage };
 }
 
+// A quarter's return from a day inside it. The book is the one filed at the
+// quarter's start and held since, so by that day its weights have moved with
+// the prices: what is left of the quarter is the whole quarter's growth over
+// the growth up to the day — not the filed weights applied to the rest.
+export function partOfQuarter({ positions, priceAt, tickerOf, benchmark = 'SPY' }) {
+  return (period, date) => {
+    const at = (t) => [period.from, date, period.to].map((d) => priceAt(t, d));
+    let w = 0;
+    let before = 0;
+    let after = 0;
+    for (const p of bookAt(positions, period.from, tickerOf)) {
+      if (!p.ticker) continue;
+      const [a, b, c] = at(p.ticker);
+      if (!(a > 0 && b > 0 && c > 0)) continue;
+      w += p.weight;
+      before += p.weight * (b / a);
+      after += p.weight * (c / a);
+    }
+    const [, s0, s1] = at(benchmark);
+    const coverage = w / 100;
+    if (!(coverage >= MIN_COVERAGE) || !(before > 0) || !(s0 > 0 && s1 > 0)) return null;
+    return { port: (after / before - 1) * 100, spy: (s1 / s0 - 1) * 100, coverage: round(coverage, 3) };
+  };
+}
+
 // Every quarter-to-quarter return in the history plus the stub to `asOf`,
 // oldest first: [{ from, to, port, spy, coverage }].
 export function quarterlyReturns({ quarters = [], positions = {}, priceAt, asOf, benchmark = 'SPY', tickerOf }) {
@@ -82,8 +111,10 @@ export function quarterlyReturns({ quarters = [], positions = {}, priceAt, asOf,
 }
 
 // The N-year window ending at the last period's end: every period that
-// ends after `end − N years`, so the window starts at the quarter end on
-// or just before that date (quarter data cannot split a quarter). Null
+// ends after `end − N years`. The first of them usually began before that
+// date; `partOf(period, date)` answers its return from the date on, and
+// without one the period is taken whole and the window starts at its quarter
+// end (up to a quarter more than N years; `from` says which). Null
 // when the periods do not reach back that far, when a quarter is missing
 // in between (a gap in the filings), or when any link is null.
 export const yearsBefore = (iso, n) => {
@@ -94,7 +125,7 @@ export const yearsBefore = (iso, n) => {
 // a quarter-to-quarter period spans ~91 days; past 100 a quarter is missing
 const MAX_GAP_DAYS = 100;
 
-export function chain(periods, years) {
+export function chain(periods, years, partOf = null) {
   const none = { port: null, spy: null, coverage: null, from: null };
   if (!periods.length) return none;
   const end = periods[periods.length - 1].to;
@@ -104,6 +135,13 @@ export function chain(periods, years) {
   let port = 1;
   let spy = 1;
   let minCov = Infinity;
+  let from = win[0].from;
+  if (partOf && from < target) {
+    const head = partOf(win[0], target);
+    if (!head) return { ...none, from };
+    win[0] = { ...win[0], ...head };
+    from = target;
+  }
   for (let i = 0; i < win.length; i++) {
     const p = win[i];
     if (i > 0 && p.from !== win[i - 1].to) return { ...none, from: win[0].from }; // a filing is missing
@@ -113,14 +151,14 @@ export function chain(periods, years) {
     spy *= 1 + p.spy / 100;
     if (p.coverage < minCov) minCov = p.coverage;
   }
-  return { port: round((port - 1) * 100), spy: round((spy - 1) * 100), coverage: round(minCov, 2), from: win[0].from, to: end };
+  return { port: round((port - 1) * 100), spy: round((spy - 1) * 100), coverage: round(minCov, 2), from, to: end };
 }
 
 // { y1: { port, spy, diff, coverage, from }, … } over HORIZONS.
-export function horizonReturns(periods) {
+export function horizonReturns(periods, partOf = null) {
   const out = {};
   for (const [key, years] of Object.entries(HORIZONS)) {
-    const h = chain(periods, years);
+    const h = chain(periods, years, partOf);
     out[key] = { ...h, diff: h.port != null && h.spy != null ? round(h.port - h.spy) : null };
   }
   return out;
@@ -133,5 +171,5 @@ export function guruPerformance(g, { priceAt, asOf, tickerOf, benchmark = 'SPY' 
   const current = Boolean(last && asOf && daysBetween(last, asOf) <= STUB_MAX_DAYS);
   const periods = quarterlyReturns({ quarters, positions: g.positions || {}, priceAt, asOf, tickerOf, benchmark });
   // a fund no longer filing is measured to its last quarter end
-  return { asOf: current ? asOf : last, current, periods, horizons: horizonReturns(periods) };
+  return { asOf: current ? asOf : last, current, periods, horizons: horizonReturns(periods, partOfQuarter({ positions: g.positions || {}, priceAt, tickerOf, benchmark })) };
 }

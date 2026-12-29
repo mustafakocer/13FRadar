@@ -7,6 +7,7 @@ import { reportDatesByCik } from './guruStatus.js';
 import { companyName } from './companyNames.js';
 import { splitAdjustPrev } from './splitAdjust.js';
 import { predecessorOf, mergeBooks } from './successorHistory.js';
+import { filingStatus, listNotices } from './filingStatus.js';
 
 // How many holders travel with each security in the per-stock table. Twenty
 // five covers every name that matters on the stock page; the tail is funds
@@ -36,6 +37,14 @@ export function panelQuarter(latest, share = 0.5) {
   return '';
 }
 
+// A quarter-over-quarter change needs two consecutive quarters. Quarter ends
+// are 90-92 days apart; anything further is a gap in the filer's reporting,
+// and what happened inside it cannot be dated to this quarter.
+const ADJACENT_DAYS = 100;
+export const isPreviousQuarter = (before, after) => before < after && (Date.parse(after) - Date.parse(before)) / 86400000 <= ADJACENT_DAYS;
+
+export const PANEL_SHARE = 0.75;
+
 export async function build({ stocksTickers = 0, listedOn = null } = {}) {
   // CONSENSUS_CIKS narrows the panel — the offline tests run the whole
   // aggregation over the three filers that have fixtures. Naming a closed
@@ -44,22 +53,29 @@ export async function build({ stocksTickers = 0, listedOn = null } = {}) {
   const panel = only ? GURUS.filter((m) => only.has(m.cik)) : consensusPanel();
   const listed = (
     await mapLimit(panel, 5, async (m) => {
-      const fl = list13F(await getSubmissions(m.cik));
-      return fl.length ? { m, fl } : null;
+      const sub = await getSubmissions(m.cik);
+      const fl = list13F(sub);
+      return fl.length ? { m, fl, notices: listNotices(sub) } : null;
     })
   ).filter(Boolean);
   // The quarter the panel reports on: the newest one half the panel has
   // filed. One early filer (Smead's 2026 Q3, in October) used to turn the
   // whole page into "Q3 · 1 of 98 filed" over 71 Q2 books.
-  const quarter = panelQuarter(listed.map((x) => x.fl[0].reportDate));
+  // Three quarters of it, not half: only books of the quarter are counted, so
+  // the switch must wait until they are most of the panel (a day or two
+  // before the deadline) — a "most held" over half the funds is another list.
+  const quarter = panelQuarter(listed.map((x) => x.fl[0].reportDate), PANEL_SHARE);
   const per = await mapLimit(listed, 5, async ({ m, fl: all }) => {
-    // an early filer of the next quarter is read at the panel's quarter; a
-    // fund whose every book is newer than the quarter (its first 13F ever)
-    // has nothing to say about it and is left out rather than read at the
-    // wrong period
-    const at = all.findIndex((f) => f.reportDate <= quarter);
+    // Only a book OF the quarter speaks about the quarter. An early filer of
+    // the next one is read at the panel's quarter; a fund with no report for
+    // it — late, below the threshold, reporting through another manager, or
+    // new — is left out and named in `absent`. Reading its older book here
+    // put Oaktree's and Cantillon's second-quarter trades ($17B of selling)
+    // into the third quarter's "most sold", under a line saying 70 funds
+    // were counted while 72 were.
+    const at = all.findIndex((f) => f.reportDate === quarter);
     if (at < 0) return null;
-    const fl = all.slice(at);
+    const fl = all.slice(at, at + 1).concat(all[at + 1] && isPreviousQuarter(all[at + 1].reportDate, quarter) ? [all[at + 1]] : []);
     // effective snapshots: the original with its 13F-HR/A amendments applied,
     // never an amendment standing in for a quarter
     let cur = await getEffectiveHoldings(m.cik, fl[0]);
@@ -80,7 +96,7 @@ export async function build({ stocksTickers = 0, listedOn = null } = {}) {
         const pfl = list13F(await getSubmissions(pred.cik));
         const same = pfl.find((f) => f.reportDate === fl[0].reportDate);
         if (same) cur = mergeBooks(cur, await getEffectiveHoldings(pred.cik, same));
-        const before = pfl.find((f) => f.reportDate < fl[0].reportDate && (!fl[1] || f.reportDate >= fl[1].reportDate));
+        const before = pfl.find((f) => isPreviousQuarter(f.reportDate, fl[0].reportDate));
         if (before) prev = mergeBooks(prev, splitAdjustPrev(await getEffectiveHoldings(pred.cik, before), before.reportDate, fl[0].reportDate));
       } catch {
         /* the predecessor's book is optional, like prev */
@@ -89,6 +105,11 @@ export async function build({ stocksTickers = 0, listedOn = null } = {}) {
     return { name: m.name, cik: m.cik, reportDate: fl[0].reportDate, filed: fl[0].filingDate, amended: Boolean(cur.amended), cur, prev };
   });
   const managers = per.filter(Boolean);
+  // panel funds without a book of the quarter, and what EDGAR says about it
+  const counted = new Set(managers.map((m) => m.cik));
+  const absent = listed
+    .filter(({ m }) => !counted.has(m.cik))
+    .map(({ m, fl, notices }) => ({ name: m.name, cik: m.cik, lastReport: fl[0].reportDate, kind: notices.some((n) => n.reportDate === quarter) ? 'notice' : (filingStatus({ filings: fl, notices })?.kind ?? 'pending') }));
 
   // the one roll-up
   const rows = netActivity(managers, { listedOn });
@@ -241,6 +262,7 @@ export async function build({ stocksTickers = 0, listedOn = null } = {}) {
     updatedAt: new Date().toISOString(),
     quarter,
     coverage: cov,
+    absent,
     managers: managers.map((m) => ({ name: m.name, cik: m.cik, reportDate: m.reportDate, ...(m.amended ? { amended: true } : {}) })),
     mostHeld: mostHeld.map(dress),
     topBought: topBought.map(dress),

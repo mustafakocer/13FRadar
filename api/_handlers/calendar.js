@@ -3,6 +3,7 @@ import { deadlines, currentPeriod, nextDeadline, inFilingSeason, todayIso } from
 import { slugTable, filerPath } from '../_lib/slugs.js';
 import { activeGurus, coverage } from '../_lib/gurus.js';
 import { latestReports } from '../_lib/guruStatus.js';
+import { dueQuarter } from '../_lib/filingStatus.js';
 
 // GET /api/calendar — deadlines, per-guru status for the current period and
 // recently received filings. Everything comes from the precomputed files;
@@ -29,6 +30,10 @@ export default function handler(req, res) {
   const universe = load('../../client/public/universe.json') || { rows: [], updatedAt: null };
   const slugs = slugTable();
   const known = latestReports(consensus.managers || []);
+  // panel funds the consensus build found without a book of the quarter:
+  // 'notice' when a 13F-NT says another manager reports their positions
+  const absentByCik = new Map(consensus.quarter === period.quarterEnd ? (consensus.absent || []).map((a) => [a.cik, a.kind]) : []);
+  const deadlinePassed = (dueQuarter(now)?.quarterEnd || '') >= period.quarterEnd;
   const updateByCik = new Map((consensus.updates || []).map((u) => [u.cik, u]));
 
   const gurus = activeGurus(period.quarterEnd)
@@ -45,7 +50,8 @@ export default function handler(req, res) {
         path: slug ? `/guru/${slug}` : filerPath(g.cik),
         reportDate,
         filed,
-        status: reportDate === period.quarterEnd ? 'filed' : reportDate ? 'pending' : 'unknown',
+        // a report for a later period implies this one was filed too
+        status: reportDate >= period.quarterEnd ? 'filed' : absentByCik.get(g.cik) === 'notice' ? 'notice' : !reportDate ? 'unknown' : deadlinePassed ? 'late' : 'pending',
       };
     })
     .sort((a, b) => (a.status === b.status ? a.name.localeCompare(b.name) : a.status === 'filed' ? -1 : 1));

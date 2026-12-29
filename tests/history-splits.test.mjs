@@ -5,6 +5,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { loadSplits } from '../api/_lib/splitAdjust.js';
 import { reconcileSplits, factorsCarried, isShareSplit, splitKey } from '../api/_lib/history.js';
 import { splitAdjustPrev } from '../api/_lib/splitAdjust.js';
 import { turnover } from '../api/_lib/turnover.js';
@@ -132,6 +133,10 @@ test('AUM history is the equity book; a window that cannot say so gets no flows'
 
 // ---- the stored file -------------------------------------------------------------
 
+// the table the build adjusts with: the provider's splits and the ones read
+// off the filings (SNDK 8-for-1 is only in the second)
+const MERGED = loadSplits();
+
 test('stored history: spin-offs are not sales, splits reached every row, Carnival is one holding', () => {
   const trian = guru('Trian');
   const ge = Object.values(trian.positions).find((e) => e.ticker === 'GE');
@@ -143,7 +148,7 @@ test('stored history: spin-offs are not sales, splits reached every row, Carniva
   // every row carries exactly the real splits after it, and says so
   for (const g of Object.values(H.gurus)) {
     for (const [c, e] of Object.entries(g.positions)) {
-      const want = (S[e.ticker] || []).filter((s) => isShareSplit(s.ratio)).map(splitKey).sort();
+      const want = (MERGED[e.ticker] || []).filter((s) => isShareSplit(s.ratio)).map(splitKey).sort();
       assert.deepEqual(e.splitsApplied || [], want, `${g.name} ${c} ${e.ticker}`);
     }
   }

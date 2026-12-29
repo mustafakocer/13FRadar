@@ -16,6 +16,7 @@ import { totalDeviations, newFindings, pairKey, copyAdvice, adviceLine, deviatio
 import { getSubmissions, list13FAll, getEffectiveHoldings, getHoldings, fetchCoverPage, fetchInfoTableXml, parse13F } from '../api/_lib/sec.js';
 import { defaultCloseOf } from '../api/_lib/valueUnits.js';
 import { findLineSlips, applyLineFixes, autoReview, lineKey } from '../api/_lib/deviationFix.js';
+import { optionNotional, weightBase, weightOf } from '../api/_lib/bookWeights.js';
 import { misfiledBooks } from '../api/_lib/misfiledBooks.js';
 import { filingNotes } from '../api/_lib/filingNotes.js';
 import { fundFlags } from '../api/_lib/fundFlags.js';
@@ -85,8 +86,10 @@ const patchRow = (row, fixes) => {
   if (e && e.acc === row.acc) {
     const fixed = applyLineFixes({ aum: e.aum, positions: e.top || [] }, fixes);
     e.aum = row.aum;
-    e.top = fixed.positions.map((p) => ({ ...p, weight: Number(((p.value / row.aum) * 100).toFixed(3)) }));
-    row.top10 = Number(e.top.slice(0, 10).reduce((s, p) => s + p.weight, 0).toFixed(1));
+    const base = weightBase(row.aum, e.putCallValue ?? optionNotional(fixed.positions));
+    e.top = fixed.positions.map((p) => ({ ...p, weight: Number(weightOf(p.value, base).toFixed(3)) }));
+    // the stored lines hold the ten largest shares only when none is an option
+    if (!e.top.some((p) => p.putCall)) row.top10 = Number(e.top.slice(0, 10).reduce((s, p) => s + p.weight, 0).toFixed(1));
   }
   changedRows = true;
   return before;

@@ -131,12 +131,14 @@ export default async function handler(req, res) {
   }
 
   const html = template()
-    .replace('%LANG%', lang)
-    .replace('<!--app-head-->', rendered.head)
-    .replace('<!--app-html-->', rendered.html)
+    // functions, not strings: "$&" or "$'" in an issuer's name is a pattern in
+    // a replacement string and would paste the template into the page
+    .replace('%LANG%', () => lang)
+    .replace('<!--app-head-->', () => rendered.head)
+    .replace('<!--app-html-->', () => rendered.html)
     .replace(
       '<script type="module"',
-      `<script>window.__STATE__=${safeJson(rendered.state)}${notFound ? ';window.__NOT_FOUND__=true' : ''}</script>\n    <script type="module"`
+      () => `<script>window.__STATE__=${safeJson(rendered.state)}${notFound ? ';window.__NOT_FOUND__=true' : ''}</script>\n    <script type="module"`
     );
 
   res.setHeader('Content-Type', 'text/html; charset=utf-8');

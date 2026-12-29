@@ -22,6 +22,7 @@ const DEFERRABLE = [
   /^chore: refresh stock logos\b/,
   /^chore: refresh Congress trading data\b/,
   /^chore: Congress data with SEC industry codes\b/,
+  /^chore: refresh foreign issuer data\b/,
 ];
 // what those jobs write; a file anywhere else means the push is not data-only
 const DATA_PATHS = [/^api\/_data\//, /^client\/public\//];

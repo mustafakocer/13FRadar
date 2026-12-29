@@ -460,6 +460,9 @@ table.data th {
   white-space: nowrap; cursor: pointer; user-select: none;
 }
 table.data th.l, table.data td.l { text-align: left; }
+/* a sortable header is a button, so the keyboard reaches it; it looks like the header */
+table.data th .th-sort { all: unset; cursor: pointer; font: inherit; color: inherit; letter-spacing: inherit; text-transform: inherit; white-space: nowrap; }
+table.data th .th-sort:focus-visible { outline: 2px solid var(--accent, currentColor); outline-offset: 2px; border-radius: 3px; }
 table.data td { padding: 10px; border-bottom: 1px solid var(--border); text-align: right; white-space: nowrap; }
 table.data tbody tr:hover td { background: var(--surface-alt); }
 table.data .num { font-weight: 500; color: var(--ink); }

@@ -50,6 +50,8 @@ import { historyPanel, GURUS } from '../api/_lib/gurus.js';
 import { applySuccessors } from '../api/_lib/successorHistory.js';
 import { topRankedCusips, reconcileSplits, splitKey, isShareSplit } from '../api/_lib/history.js';
 import { splitAdjustPrev, loadSplits } from '../api/_lib/splitAdjust.js';
+import { renamePositions, restateQuarters, mergeSameTicker, restateHeld, restateWeights } from '../api/_lib/reticker.js';
+import { optionNotional, weightBase } from '../api/_lib/bookWeights.js';
 import { turnover, turnoverOutliers, TURNOVER_OUTLIER } from '../api/_lib/turnover.js';
 
 const QUARTERS = Number(process.env.GURU_HISTORY_QUARTERS || 40);
@@ -109,6 +111,23 @@ try {
   /* first run */
 }
 
+// A symbol corrected since the rows were stored (cusipCorrections.js): the
+// stored entries are re-pointed, and the quarters that read the wrong name as
+// a trade restated, before anything is planned on them. A holding the wrong
+// name had closed kept only its last twelve rows; where the filer still holds
+// it, the whole history is read again (from the disk cache, normally).
+const renamed = new Set();
+const reread = new Set();
+for (const [cik, g] of Object.entries(previous)) {
+  const was = renamePositions(g);
+  if (!was.size) continue;
+  renamed.add(cik);
+  const n = restateQuarters(g, was);
+  const open = new Set(Object.values(g.positions).filter((e) => e.heldQuarters > 0 && e.ticker).map((e) => e.ticker));
+  if ([...was.keys()].some((c) => !(g.positions[c].heldQuarters > 0) && open.has(g.positions[c].ticker))) reread.add(cik);
+  console.log(`${g.name}: ${[...was].map(([c, t]) => `${t || c} → ${tickerFor(c)}`).join(', ')}; ${n} quarters restated${reread.has(cik) ? ', history read again' : ''}`);
+}
+
 const out = { updatedAt: new Date().toISOString(), quarters: QUARTERS, gurus: {} };
 const allCusips = new Set();
 const carried = [];
@@ -135,7 +154,7 @@ function keptFromPrevious(prev, keep) {
   for (const [cusip, e] of Object.entries(prev?.positions || {})) {
     const series = (e.series || []).filter((r) => dates.has(r[0]));
     if (!series.length) continue;
-    positions[cusip] = { issuer: e.issuer, series, splitsApplied: storedApplied(e), keptTicker: e.ticker || null };
+    positions[cusip] = { issuer: e.issuer, series, splitsApplied: storedApplied(e), keptTicker: e.ticker || null, ...(e.formerCusips ? { formerCusips: e.formerCusips } : {}) };
   }
   return { quarters, positions };
 }
@@ -153,7 +172,7 @@ for (const [cik, name] of gurus) {
     carryOver(cik, name, `submissions failed (${e.message})`);
     continue;
   }
-  const plan = planRebuild(previous[cik], filings, { force: FORCE, incremental: INCREMENTAL });
+  const plan = planRebuild(previous[cik], filings, { force: FORCE || reread.has(cik), incremental: INCREMENTAL });
   if (DRY) {
     const est = estimateRequests(cik, plan, cacheHas);
     dry.gurus++;
@@ -180,7 +199,8 @@ for (const [cik, name] of gurus) {
         return {
           f,
           aum,
-          putCallValue: options.reduce((s, p) => s + (p.value || 0), 0),
+          putCallValue: optionNotional(options),
+          putValue: optionNotional(options.filter((p) => /put/i.test(p.putCall))),
           optionLines: options.length,
           positions: positions.filter((p) => !p.putCall),
           amendments: amendments || [],
@@ -223,21 +243,28 @@ for (const [cik, name] of gurus) {
       // quarter's shares first: a 4-for-1 between the two reports is not
       // 300% more stock bought (Altimeter NVDA 2024Q2 read 25.9% for 13.3%)
       const before = prev ? splitAdjustPrev(prev, prev.f.reportDate, s.f.reportDate, { tickerOf: tickerFor, splits }) : null;
-      const t = turnover(before, s, { idOf });
+      // against the shares' value on both sides (turnover.js)
+      const shares = (x) => x && { ...x, aum: weightBase(x.aum, x.putCallValue) };
+      const t = turnover(shares(before), shares(s), { idOf });
       quarters.push({
         reportDate: s.f.reportDate,
         filed: s.f.filingDate,
         acc: s.f.acc,
         aum: Math.round(s.aum),
         putCallValue: Math.round(s.putCallValue),
+        putValue: Math.round(s.putValue),
         optionLines: s.optionLines,
         count: s.positions.length,
         turnover: t.turnover,
         // read once by scripts/repair-guru-history.mjs: this figure already
         // compares split-adjusted share counts
         turnoverBasis: 'split-adjusted',
+        // measured against the shares' value, options apart
+        turnoverBase: 'shares',
         newCount: prev ? t.newCount : null,
         exitCount: prev ? t.exitCount : null,
+        addCount: prev ? t.addCount : null,
+        reduceCount: prev ? t.reduceCount : null,
         top10: s.positions.slice(0, 10).map((p) => p.cusip),
         ...(s.amendments.length
           ? { amended: s.amendments.map((a) => ({ acc: a.acc, filed: a.filingDate, type: a.type, positions: a.positions })) }
@@ -287,6 +314,8 @@ for (const [cik, g] of Object.entries(out.gurus)) {
     // carried over or reused: already mapped, but a split splits.json gained
     // since still has to reach the stored rows
     for (const e of Object.values(g.positions || {})) applySplits(e, new Set());
+    if (mergeSameTicker(g) || renamed.has(cik)) restateHeld(g);
+    restateWeights(g);
     continue;
   }
   const fresh = g.fresh || new Set();
@@ -315,6 +344,8 @@ for (const [cik, g] of Object.entries(out.gurus)) {
     if (e.heldQuarters === 0) e.series = e.series.slice(-12);
   }
   for (const q of g.quarters) q.top10 = q.top10.map((c) => tickers[c] || c);
+  mergeSameTicker(g);
+  restateWeights(g);
 }
 
 // Reused entries are the normal state between filing seasons, so only a run

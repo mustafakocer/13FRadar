@@ -56,12 +56,13 @@ const supabase = http.createServer((req, res) => {
     }
     if (req.method === 'GET' && u.pathname === '/rest/v1/profiles') {
       if (db.profilesDown) return json(503, { message: 'upstream unavailable' });
-      const c = eq('stripe_customer_id');
+      const by = u.searchParams.has('id') ? 'id' : 'stripe_customer_id';
+      const c = eq(by);
       return json(
         200,
         [...db.profiles.values()]
-          .filter((p) => p.stripe_customer_id === c)
-          .map((p) => ({ id: p.id, plan: p.plan, stripe_subscription_id: p.stripe_subscription_id }))
+          .filter((p) => p[by] === c)
+          .map((p) => ({ id: p.id, plan: p.plan, plan_expires: p.plan_expires, stripe_subscription_id: p.stripe_subscription_id }))
       );
     }
     if (req.method === 'POST' && u.pathname === '/rest/v1/rpc/apply_stripe_event') {
@@ -769,6 +770,41 @@ test('a database without migration 0008 still takes events (no ordering check, s
     assert.equal(again.body.duplicate, true);
   } finally {
     db.legacy = false;
+  }
+});
+
+test('the old subscription ending after a new purchase leaves Pro alone', async () => {
+  const saved = { ...db.profiles.get(USER) };
+  const to = Math.floor(Date.now() / 1000) + 30 * 86400;
+  Object.assign(db.profiles.get(USER), { plan: 'pro', plan_expires: iso(to), stripe_customer_id: 'cus_1', stripe_subscription_id: 'sub_new', stripe_event_at: null });
+  const before = profile();
+  const sub = (over) => ({ id: 'sub_old1', customer: 'cus_1', metadata: { user_id: USER }, items: OWN_ITEMS, ...over });
+  for (const [id, type, object] of [
+    ['evt_olddeleted', 'customer.subscription.deleted', sub({ status: 'canceled' })],
+    ['evt_oldcanceled', 'customer.subscription.updated', sub({ status: 'canceled' })],
+    ['evt_oldactive', 'customer.subscription.updated', sub({ status: 'active', cancel_at_period_end: true, current_period_end: to - 86400 })],
+  ]) {
+    const r = await deliver({ id, type, data: { object } });
+    assert.equal(r.status, 200);
+    assert.equal(r.body.result, 'ignored:other-subscription', id);
+    assert.deepEqual(profile(), before, id);
+  }
+  // a later-paid subscription takes over; the profile's own end still ends it
+  const longer = await deliver({ id: 'evt_longer', type: 'customer.subscription.updated', data: { object: sub({ id: 'sub_longer', status: 'active', current_period_end: to + 86400 }) } });
+  assert.equal(longer.body.result, 'applied');
+  assert.equal(profile().stripe_subscription_id, 'sub_longer');
+  const own = await deliver({ id: 'evt_ownend', type: 'customer.subscription.deleted', data: { object: sub({ id: 'sub_longer', status: 'canceled' }) } });
+  assert.equal(own.body.result, 'applied');
+  assert.equal(profile().plan, 'free');
+  // an unreadable profile is a retry, never a guess
+  db.profilesDown = true;
+  try {
+    const down = await deliver({ id: 'evt_olddown', type: 'customer.subscription.deleted', data: { object: sub({ status: 'canceled' }) } });
+    assert.equal(down.status, 500);
+    assert.equal(db.events.has('evt_olddown'), false);
+  } finally {
+    db.profilesDown = false;
+    db.profiles.set(USER, saved);
   }
 });
 

@@ -8,10 +8,16 @@ import { closeOn } from '../_lib/valueUnits.js';
 import { readSeries } from '../_lib/priceStore.js';
 import { lacksCorrection } from '../_lib/misfiledBooks.js';
 import { FREE_ROWS, parseCusipFilter, topCusips, freeRows, followingFiling } from '../_lib/freeHoldings.js';
+import { optionNotional, weightBase, weightOf } from '../_lib/bookWeights.js';
+import { tickerFor } from '../_lib/securityMaster.js';
+import { splitAdjustPrev } from '../_lib/splitAdjust.js';
+import { guruHistory } from '../_lib/history.js';
 import { sinceQuarterEnd } from '../_lib/sinceQuarterEnd.js';
 
 // GET /api/holdings/:cik/:acc?light=1&full=1&cusips=A,B,C
-//   light=1   skip CUSIP->ticker resolution (comparisons / previous quarter)
+//   light=1   the previous quarter's side of a comparison: tickers from the
+//             committed table only, share counts in the following period's
+//             shares (splits between the two reports applied)
 //   full=1    Pro clients ask for the whole portfolio; the response is then
 //             private (never CDN-cached) and complete only if the bearer token
 //             belongs to a Pro user
@@ -31,6 +37,45 @@ import { sinceQuarterEnd } from '../_lib/sinceQuarterEnd.js';
 // Free tier: the top FREE_ROWS positions plus the true totals (aum, count).
 // Everything below that line is Pro data and never leaves the server.
 const ACC_RE = /^\d{10}-\d{2}-\d{6}$/;
+
+// What the page says about the whole book, from the whole book: the free view
+// carries its ten largest rows, and a sum over those passed for the total
+// (Citadel's page said 8% in puts where the filing has 37%). From the
+// complete table when it was read, else from the stored snapshot's totals
+// and the nightly history's row for the quarter; a figure neither knows is
+// left out, never estimated.
+//   { optionValue, options?: { put, call }, optionLines?, shareCount?, top10? }
+export function bookFigures({ aum, positions, complete, putCallValue = null, quarter = null, topValue = null }) {
+  const optionValue = Math.round(putCallValue ?? optionNotional(positions));
+  const base = weightBase(aum, optionValue);
+  const out = { optionValue };
+  const shares = positions.filter((p) => !p.putCall);
+  if (complete) {
+    const put = optionNotional(positions.filter((p) => /put/i.test(p.putCall || '')));
+    out.options = { put: weightOf(put, base), call: weightOf(optionNotional(positions) - put, base) };
+    out.optionLines = positions.length - shares.length;
+    out.shareCount = shares.length;
+  } else if (quarter) {
+    if (Number.isFinite(quarter.optionLines)) Object.assign(out, { optionLines: quarter.optionLines, shareCount: quarter.count });
+    if (Number.isFinite(quarter.putValue)) out.options = { put: weightOf(quarter.putValue, base), call: weightOf(optionValue - quarter.putValue, base) };
+  }
+  if (!optionValue) out.options = { put: 0, call: 0 };
+  // the ten largest share positions, when the rows at hand hold them all
+  if (complete || shares.length >= 10 || !positions.some((p) => p.putCall)) out.top10 = shares.slice(0, 10).reduce((s, p) => s + weightOf(p.value, base), 0);
+  else if (topValue > 0) out.top10 = weightOf(topValue, base);
+  return out;
+}
+
+// The value of a tracked fund's ten largest share positions in a quarter, from
+// the nightly history (it keeps the hundred largest of every quarter, options
+// left out), or null.
+export function topShareValue(history, reportDate) {
+  const v = Object.values(history?.positions || {})
+    .map((e) => (e.series || []).find((r) => r[0] === reportDate)?.[2] || 0)
+    .filter((x) => x > 0)
+    .sort((a, b) => b - a);
+  return v.length >= 10 ? v.slice(0, 10).reduce((s, x) => s + x, 0) : null;
+}
 
 export default async function handler(req, res) {
   const cik = String(req.query.cik || '').replace(/\D/g, '');
@@ -82,6 +127,17 @@ export default async function handler(req, res) {
     const cashLikePrev = (snap || latestHoldings(cik, filing?.acc || acc))?.cashLikePrev || null;
 
     const pro = wantFull ? await isPro(req) : false;
+    // the stored quarter speaks for this filing only when it was read from it
+    const history = snap ? guruHistory(cik) : null;
+    const quarter = history?.quarters?.find((q) => q.reportDate === meta.reportDate && q.acc === acc) || null;
+    const book = bookFigures({
+      aum,
+      positions,
+      complete: !snap,
+      putCallValue: holdings.putCallValue,
+      quarter: quarter && quarter.count + (quarter.optionLines || 0) === (snapCount ?? positions.length) ? quarter : null,
+      topValue: quarter ? topShareValue(history, meta.reportDate) : null,
+    });
     let out = positions;
     let locked = false;
     const total = snapCount ?? positions.length;
@@ -99,12 +155,21 @@ export default async function handler(req, res) {
           /* fail closed: this filing's own top rows only */
         }
       }
-      out = freeRows(positions, cusipFilter, nextTop);
+      // a security that changed its CUSIP between the two filings is asked for
+      // by the new number and filed here under the old one
+      out = freeRows(positions, cusipFilter, nextTop, (c) => tickerFor(c) || c);
       locked = total > out.length;
     }
 
     let tickers = {};
-    if (!light) {
+    if (light) {
+      // the previous quarter's side of a comparison: identities from the
+      // committed table, and the share counts in the shares of the following
+      // period, so a split between the two is not a purchase
+      for (const p of out) tickers[p.cusip] = tickerFor(p.cusip);
+      const next = followingFiling(filings, filing);
+      if (next && meta.reportDate) out = splitAdjustPrev({ positions: out }, meta.reportDate, next.reportDate).positions;
+    } else {
       // Resolve tickers for the largest positions only (rate-limit friendly).
       tickers = await mapCusipsToTickers(out.slice(0, 250).map((p) => p.cusip));
     }
@@ -120,7 +185,7 @@ export default async function handler(req, res) {
       // the option lines' notional inside aum; the page shows the shares'
       // value as the portfolio and this apart (13F reports an option at the
       // underlying shares' value: Citadel 2026 Q2, $701B of $875B)
-      optionValue: Math.round(holdings.putCallValue ?? positions.reduce((s, p) => s + (p.putCall ? p.value || 0 : 0), 0)),
+      ...book,
       count: total,
       ...(cashLike != null ? { cashLike } : {}),
       ...(cashLikePrev ? { cashLikePrev } : {}),

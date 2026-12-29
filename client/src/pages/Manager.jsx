@@ -17,7 +17,7 @@ import Faq, { Disclaimer } from '../components/Faq.jsx';
 import AnswerBox from '../components/AnswerBox.jsx';
 import { managerSeo } from '../lib/seoTemplates.js';
 import { reportLink } from '../lib/reportLink.js';
-import { portfolioValue } from '../lib/answerBox.js';
+import { portfolioValue, shareLines } from '../lib/answerBox.js';
 import { managerPath } from '../lib/paths.js';
 import { securityLabel } from '../lib/label.js';
 import CompanyName from '../components/CompanyName.jsx';
@@ -32,7 +32,9 @@ import InfoTip from '../components/InfoTip.jsx';
 import Ico from '../components/Ico.jsx';
 import TickerLogo from '../components/TickerLogo.jsx';
 import { useFundFlags, NOTE_KINDS } from '../hooks/useFundFlags.js';
-import { Printer, FlaskConical, Target, Link as LinkIcon, Newspaper, TriangleAlert, TrendingUp } from 'lucide-react';
+import { Printer, FlaskConical, Target, Link as LinkIcon, Newspaper, TriangleAlert, TrendingUp, ShieldCheck } from 'lucide-react';
+import FilingStatus from '../components/FilingStatus.jsx';
+import FundNotes from '../components/FundNotes.jsx';
 import LeadForm from '../components/LeadForm.jsx';
 
 // The same shape as the consensus page: the four numbers that frame the
@@ -156,6 +158,7 @@ export default function Manager({ segment = 'portfolio' }) {
   const topTickers = useMemo(
     () =>
       (holdings.data?.positions || [])
+        .filter((p) => !p.putCall)
         .slice(0, 50)
         .map((p) => p.ticker)
         .filter(Boolean),
@@ -225,9 +228,11 @@ export default function Manager({ segment = 'portfolio' }) {
   // filing is never more than ~135 days behind. Past that, EDGAR has nothing
   // newer under this CIK — the fund stopped filing, or it files under another
   // entity now — and the positions below are history, not a current portfolio.
+  // The fallback for a page built from stored data; from EDGAR's own feed the
+  // API says which it is (FilingStatus).
   const newestReport = filings[0]?.reportDate;
   const dormant =
-    newestReport && (Date.now() - Date.parse(`${newestReport}T00:00:00Z`)) / 86400000 > 200;
+    !mgr.data?.status && newestReport && (Date.now() - Date.parse(`${newestReport}T00:00:00Z`)) / 86400000 > 200;
   useEffect(() => {
     if (mgr.data && latestFiled) markFilingSeen(mgr.data.cik, latestFiled);
   }, [mgr.data, latestFiled]);
@@ -263,8 +268,11 @@ export default function Manager({ segment = 'portfolio' }) {
 
   const positions = holdings.data?.positions || [];
   const history = aumHist.data?.history || [];
-  const latest = history[history.length - 1];
-  const top10 = positions.slice(0, 10).reduce((s, p) => s + p.weight, 0);
+  // every figure on the page is the shown filing's: an older quarter used to
+  // carry the newest one's change, turnover and new/exited counts
+  const latest = history.find((h) => h.reportDate === filing?.reportDate) || null;
+  const isLatest = !!filing && filing.acc === (mgr.data?.defaultAcc || filings[0]?.acc);
+  const top10 = holdings.data?.top10 ?? null;
 
   // The fund's return has ONE source: the chained 13F return of the nightly
   // job (api/_lib/performance.js), the same figure the home card prints.
@@ -273,7 +281,7 @@ export default function Manager({ segment = 'portfolio' }) {
   // different number for the same fund (and another one per plan). It is
   // gone: where the chained figure is missing nothing is shown in its place.
   const horizons = perf.data?.horizons || null;
-  const y1 = horizons?.y1?.port != null ? horizons.y1 : null;
+  const y1 = isLatest && horizons?.y1?.port != null ? horizons.y1 : null;
   const y1Range = y1 ? fmtDayRange(y1.from, y1.to || perf.data?.asOf, lang) : null;
   // portfolio vs SPY, each bar pair over that horizon's own window — the
   // one the chain measured both sides on
@@ -285,9 +293,11 @@ export default function Manager({ segment = 'portfolio' }) {
   const benchSeries = benchPeriods.length ? [t('manager.portfolioSeries'), 'SPY'] : null;
   // only a curated guru has a chained return; another filer's strip has
   // three cells rather than a cell that can never fill
-  const showYear = mgr.data.kind === 'guru' || !!y1;
+  const showYear = isLatest && (mgr.data.kind === 'guru' || !!y1);
 
-  const ms = mstats.data?.quarters >= 2 ? mstats.data : null;
+  const quarterRow = hist.data?.quarters?.find((q) => q.reportDate === filing?.reportDate) || null;
+  const statsNow = isLatest && mstats.data?.quarters >= 2 ? mstats.data : null;
+  const ms = statsNow || (quarterRow?.newCount != null ? { newCount: quarterRow.newCount, exitCount: quarterRow.exitCount, turnoverLatest: quarterRow.turnover } : null);
   const ready = !holdings.isLoading && !holdings.error;
   const optionRows = positions.filter((p) => p.putCall);
   // the fund's canonical front, which every segment hangs off
@@ -347,6 +357,15 @@ export default function Manager({ segment = 'portfolio' }) {
                   <a href={secUrl} target="_blank" rel="noopener noreferrer" style={{ textDecoration: 'underline' }} title={`SEC EDGAR · CIK ${mgr.data.cik}`}>{t('guru.verify')} ↗</a>
                 </>
               )}
+              {mgr.data.proof?.acc === acc && (
+                <>
+                  {' · '}
+                  <Link to="/accuracy" data-proof={mgr.data.proof.kind} style={{ textDecoration: 'underline' }} title={t('manager.proof.tip')}>
+                    <Ico icon={ShieldCheck} size={14} />{' '}
+                    {t(`manager.proof.${mgr.data.proof.kind}`).replace('{n}', fmtNum(mgr.data.proof.lines ?? 0))}
+                  </Link>
+                </>
+              )}
               {managerStyle(mgr.data.cik) && (
                 <span className="badge plain sm" style={{ marginLeft: 8 }}>{t(`style.${managerStyle(mgr.data.cik)}`)}</span>
               )}
@@ -398,12 +417,12 @@ export default function Manager({ segment = 'portfolio' }) {
             </div>
             <div className="fund-stat">
               <span className="k">{t('manager.positions')}</span>
-              <b>{fmtNum(holdings.data?.count)}</b>
+              <b>{fmtNum(shareLines(holdings.data))}</b>
               <span className="s">{ms ? t('manager.kpi.newExit').replace('{n}', fmtNum(ms.newCount ?? 0)).replace('{m}', fmtNum(ms.exitCount ?? 0)) : latest?.yoy != null ? <>{t('manager.yoy')} <b className={deltaClass(latest.yoy)}>{fmtPct(latest.yoy)}</b></> : null}</span>
             </div>
             <div className="fund-stat">
               <span className="k">{t('manager.top10')}<InfoTip tip="tips.top10" /></span>
-              <b>{fmtPct(top10, { sign: false })}</b>
+              <b>{top10 != null ? fmtPct(top10, { sign: false }) : '—'}</b>
               <span className="s">{ms ? (ms.turnoverLatest != null && ms.turnoverLatest < 5 ? t('manager.kpi.lowTurnover') : `${t('manager.kpi.turnover')} ${fmtTurnover(ms.turnoverLatest)}`) : latest?.estFlow != null ? <>{t('manager.estFlow')} <b className={deltaClass(latest.estFlow)}>{fmtMoney(latest.estFlow)}</b></> : null}</span>
             </div>
           </div>
@@ -426,6 +445,9 @@ export default function Manager({ segment = 'portfolio' }) {
           </nav>
         )}
       </div>
+
+      <FilingStatus status={mgr.data.status} cik={mgr.data.cik} />
+      <FundNotes leadership={mgr.data.leadership} lineage={mgr.data.lineage} />
 
       {dormant && (
         <div className="card" style={{ background: 'var(--surface-alt)', borderColor: 'var(--border-strong)', marginBottom: 16 }}>
@@ -482,6 +504,7 @@ export default function Manager({ segment = 'portfolio' }) {
       {(() => {
         const f = flagOf(cik);
         const noted = (mgr.data?.notes || []).some((n) => NOTE_KINDS.includes(n.kind) && (!n.acc || n.acc === acc));
+        if (f?.kind === 'stale' && f.acc === acc && (mgr.data?.status || dormant)) return null; // said above
         if (f?.kind === 'stale' && f.acc === acc) {
           return (
             <div className="card" style={{ background: 'var(--surface-alt)', borderColor: 'var(--border-strong)', marginBottom: 16 }} data-flag="stale">
@@ -559,9 +582,9 @@ export default function Manager({ segment = 'portfolio' }) {
                       chart takes a `loading` flag instead of being swapped
                       for a spinner and re-created when the answer lands. */}
                   <ChartBox height={300}>
-                    <SectorPie positions={positions.slice(0, 25)} sectors={sectors.data} loading={sectors.isLoading} />
+                    <SectorPie positions={positions.filter((p) => !p.putCall).slice(0, 25)} sectors={sectors.data} loading={sectors.isLoading} />
                   </ChartBox>
-                  <p className="muted small mt8">{t('manager.sectorsNote')}</p>
+                  <p className="muted small mt8">{t('manager.sectorsNote').replace('{n}', fmtNum(Math.min(25, positions.filter((p) => !p.putCall).length)))}</p>
                 </div>
               </div>
               {benchSeries && (
@@ -574,15 +597,15 @@ export default function Manager({ segment = 'portfolio' }) {
                   </p>
                 </div>
               )}
-              {optionRows.length > 0 && (
+              {(optionRows.length > 0 || holdings.data?.optionValue > 0) && (
                 <div className="card mt16">
                   <h3><Ico icon={Target} /> {t('manager.options')}</h3>
                   <div className="head-badges" style={{ marginBottom: 12 }}>
                     <span className="badge plain">
-                      PUT {fmtPct(optionRows.filter((p) => /put/i.test(p.putCall)).reduce((s, p) => s + p.weight, 0), { sign: false })}
+                      PUT {holdings.data?.options ? fmtPct(holdings.data.options.put, { sign: false }) : '—'}
                     </span>
                     <span className="badge plain">
-                      CALL {fmtPct(optionRows.filter((p) => /call/i.test(p.putCall)).reduce((s, p) => s + p.weight, 0), { sign: false })}
+                      CALL {holdings.data?.options ? fmtPct(holdings.data.options.call, { sign: false }) : '—'}
                     </span>
                   </div>
                   <div className="table-wrap">
@@ -671,7 +694,7 @@ export default function Manager({ segment = 'portfolio' }) {
                             </td>
                             <td className="l muted">{q.filed}</td>
                             <td className="num">{fmtNum(q.count)}</td>
-                            <td className="num">{fmtMoney(q.aum)}</td>
+                            <td className="num">{fmtMoney(portfolioValue({ aum: q.aum, optionValue: q.putCallValue }))}</td>
                             <td className="num">{fmtTurnover(q.turnover)}</td>
                             <td className="l small">
                               {q.top10.map((tk, i) => (

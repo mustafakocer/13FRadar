@@ -26,6 +26,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { isTradeable } from '../api/_lib/guruActivity.js';
+import { isPreviousQuarter } from '../api/_lib/consensusBuild.js';
 import { netActivity, activityRow } from '../api/_lib/netActivity.js';
 import { consensusPanel, coverage as coverageOf } from '../api/_lib/gurus.js';
 import { loadListedOn } from '../api/_lib/newListings.js';
@@ -100,7 +101,9 @@ if (hist?.gurus) {
   const prevOf = (g, date) => {
     const dates = (g.quarters || []).map((q) => q.reportDate).sort();
     const i = dates.indexOf(date);
-    return i > 0 ? dates[i - 1] : null;
+    // a hole in the filings is not a previous quarter: what changed across it
+    // (Himalaya's 2018-09 → 2019-12) is not this quarter's trading
+    return i > 0 && isPreviousQuarter(dates[i - 1], date) ? dates[i - 1] : null;
   };
   // pre-IPO stakes are not buys in older quarters either (newListings.js)
   const listedOn = loadListedOn(process.env.NEW_LISTINGS_FILE || path.join(OUT_DIR, 'new-listings.json'));

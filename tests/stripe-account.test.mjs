@@ -25,6 +25,7 @@ const stripe = http.createServer((req, res) => {
       if (stripeState.accountDown) return json(500, { error: { message: 'down' } });
       return json(200, { id: stripeState.account, object: 'account' });
     }
+    if (req.method === 'GET' && stripeState.sub && req.url === `/v1/subscriptions/${stripeState.sub.id}`) return json(200, stripeState.sub);
     if (req.method === 'POST' && req.url === '/v1/checkout/sessions') return json(200, { id: 'cs_1', url: 'https://checkout.stripe.test/cs_1' });
     if (req.method === 'POST' && req.url === '/v1/billing_portal/sessions') return json(200, { url: 'https://billing.stripe.test/p_1' });
     json(404, { error: { message: `no route ${req.method} ${req.url}` } });
@@ -42,7 +43,7 @@ const supabase = http.createServer((req, res) => {
     };
     if (u.pathname === '/auth/v1/user') return json(200, { id: USER, email: 'buyer@example.com' });
     if (u.pathname === '/rest/v1/rpc/is_pro') return json(200, false);
-    if (u.pathname === '/rest/v1/profiles') return json(200, [{ stripe_customer_id: 'cus_1' }]);
+    if (u.pathname === '/rest/v1/profiles') return json(200, [{ stripe_customer_id: 'cus_1', stripe_subscription_id: stripeState.sub?.id || null }]);
     json(404, {});
   });
 });
@@ -164,6 +165,29 @@ test('/api/checkout on the expected account → a session is created', async () 
   assert.equal(r.status, 200);
   assert.equal(r.body.url, 'https://checkout.stripe.test/cs_1');
   assert.ok(stripeCalls.includes('POST /v1/checkout/sessions'));
+});
+
+test('/api/checkout with a live subscription → the portal, not a second subscription', async () => {
+  setup({ expected: OURS });
+  const live = { id: 'sub_1', customer: 'cus_1', status: 'past_due', items: { data: [{ price: { id: 'price_m' } }] } };
+  try {
+    for (const [sub, portal] of [
+      [live, true],
+      [{ ...live, status: 'active' }, true],
+      [{ ...live, status: 'active', cancel_at_period_end: true }, false],
+      [{ ...live, status: 'canceled' }, false],
+      [{ ...live, customer: 'cus_else' }, false],
+    ]) {
+      stripeState.sub = sub;
+      stripeCalls.length = 0;
+      const r = await call(checkout, { cycle: 'm' });
+      assert.equal(r.status, 200);
+      assert.equal(stripeCalls.includes('POST /v1/billing_portal/sessions'), portal, JSON.stringify(sub));
+      assert.equal(stripeCalls.includes('POST /v1/checkout/sessions'), !portal, JSON.stringify(sub));
+    }
+  } finally {
+    stripeState.sub = null;
+  }
 });
 
 test('/api/checkout with a key of another account → 500, no session is created', async () => {

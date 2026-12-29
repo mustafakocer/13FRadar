@@ -1,20 +1,17 @@
 // What "the last N years" means in a guru's chained return
 // (api/_lib/performance.js chain). tests/performance.test.mjs checks the
-// chaining; this pins the WINDOW, because it is not what the label suggests:
+// chaining; this pins the WINDOW:
 //
-//   the window ends at the last period's end (the stub's last close while
-//   the fund is still filing) and starts at the quarter end on or just
-//   before `end − N years` — quarterly weights cannot split a quarter.
+//   it ends at the last period's end (the stub's last close while the fund is
+//   still filing) and starts exactly N years before. The quarter that day
+//   falls in counts from the day on (partOfQuarter); before that the page
+//   printed up to fifteen months as "1 year" next to a twelve-month index.
 //
-// So "1 year" is exactly twelve months only when the last period ends on a
-// quarter end; with a stub it is the four quarters before the stub's quarter
-// PLUS the stub — up to fifteen months. On 2026-11-19 the one-year figure
-// runs from 2025-09-30: 13.6 months. A page that prints it as "last 1 year"
-// next to a true twelve-month index return is comparing two different
-// windows; the dates (`from`, `to`) are returned so the page can say which.
+// Called without partOf, chain() takes that first quarter whole — the
+// arithmetic the first tests below pin.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { chain, horizonReturns, yearsBefore, daysBetween } from '../api/_lib/performance.js';
+import { chain, horizonReturns, guruPerformance, partOfQuarter, yearsBefore, daysBetween } from '../api/_lib/performance.js';
 
 // six quarter-to-quarter periods of +10% (index +5%), by hand
 const ENDS = ['2025-03-31', '2025-06-30', '2025-09-30', '2025-12-31', '2026-03-31', '2026-06-30', '2026-09-30'];
@@ -74,4 +71,25 @@ test('every horizon reports the window it used, and none when it cannot be measu
   // coverage of a window is its weakest quarter
   const thin = periods.map((p, i) => (i === 3 ? { ...p, coverage: 0.55 } : p));
   assert.equal(chain(thin, 1).coverage, 0.55);
+});
+
+test('a split first quarter: the book is the one filed and held, its weights moved with the prices', () => {
+  // two stocks at 50/50: A doubles in the first half of the quarter and stands
+  // still after, B stands still and doubles in the second half
+  const px = { A: { '2025-09-30': 10, '2025-11-15': 20, '2025-12-31': 20 }, B: { '2025-09-30': 10, '2025-11-15': 10, '2025-12-31': 20 }, SPY: { '2025-09-30': 100, '2025-11-15': 104, '2025-12-31': 110 } };
+  const positions = { a: { ticker: 'A', series: [['2025-09-30', 1, 10, 50]] }, b: { ticker: 'B', series: [['2025-09-30', 1, 10, 50]] } };
+  const part = partOfQuarter({ positions, priceAt: (t, d) => px[t]?.[d], tickerOf: (c, e) => e.ticker })({ from: '2025-09-30', to: '2025-12-31' }, '2025-11-15');
+  // worth 1.5 on the day (A is two thirds of it), 2 at the end
+  assert.ok(Math.abs(part.port - (2 / 1.5 - 1) * 100) < 1e-9);
+  assert.ok(Math.abs(part.spy - (110 / 104 - 1) * 100) < 1e-9);
+});
+
+test('one year on a guru page is twelve months to the day', () => {
+  const day = (d) => Date.parse(`${d}T00:00:00Z`) / 86400000;
+  const priceAt = (t, d) => 100 * 1.001 ** (day(d) - day('2025-01-01')); // the same daily growth for all
+  const ends = ['2025-06-30', '2025-09-30', '2025-12-31', '2026-03-31', '2026-06-30', '2026-09-30'];
+  const r = guruPerformance({ quarters: ends.map((reportDate) => ({ reportDate })), positions: { a: { ticker: 'A', series: ends.map((d) => [d, 1, 1, 100]) } } }, { priceAt, asOf: '2026-11-19', tickerOf: (c, e) => e.ticker });
+  assert.equal(r.horizons.y1.from, '2025-11-19');
+  assert.equal(r.horizons.y1.port, Number(((1.001 ** 365 - 1) * 100).toFixed(1)));
+  assert.equal(r.horizons.y1.port, r.horizons.y1.spy);
 });

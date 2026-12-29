@@ -84,6 +84,10 @@ export function reconcile({ stored, full, sec, declared = null }) {
   for (const p of fixed) sec.get(keyOf(p)).value *= p.lineFix.factor;
   if (fixed.length) notes.push(`${fixed.length} line(s) corrected by the site: ${fixed.map((p) => `${p.cusip} ×${p.lineFix.factor}`).join(', ')}`);
   const total = [...sec.values()].reduce((s, p) => s + p.value, 0);
+  // the weight the page prints: against the shares' value (bookWeights.js),
+  // worked out here from the filing's own lines
+  const optionValue = [...sec].reduce((s, [k, p]) => s + (k.split('|')[1] ? p.value : 0), 0);
+  const base = total - optionValue > 1 ? total - optionValue : total;
   const lines = { checked: 0, bad: 0 };
   const seen = new Set();
   for (const p of full.positions) {
@@ -91,7 +95,7 @@ export function reconcile({ stored, full, sec, declared = null }) {
     const x = sec.get(k);
     lines.checked++;
     seen.add(k);
-    const weight = total ? ((x?.value || 0) / total) * 100 : 0;
+    const weight = base ? ((x?.value || 0) / base) * 100 : 0;
     const ok = x && Math.abs(p.shares - x.shares) <= SHARE_TOLERANCE && Math.abs(p.value - x.value) <= VALUE_TOLERANCE && Math.abs(p.weight - weight) <= 1e-6;
     if (!ok) {
       lines.bad++;
@@ -113,9 +117,10 @@ export function reconcile({ stored, full, sec, declared = null }) {
   if (stored) {
     const top = full.positions.slice(0, stored.top.length);
     const sameTop = stored.top.every((s, i) => {
-      // the stored lines are the largest of the book; equal values may swap
+      // the stored lines are the largest of the book; equal values may swap.
+      // Their weight is not compared: it is worked out on read (latestHoldings.js)
       const p = full.positions.find((q) => keyOf(q) === keyOf(s));
-      return p && Math.abs(p.shares - s.shares) <= SHARE_TOLERANCE && Math.abs(p.value - s.value) <= VALUE_TOLERANCE && Math.abs(p.weight - s.weight) <= 0.0006 && Math.abs((top[i]?.value ?? NaN) - s.value) <= VALUE_TOLERANCE;
+      return p && Math.abs(p.shares - s.shares) <= SHARE_TOLERANCE && Math.abs(p.value - s.value) <= VALUE_TOLERANCE && Math.abs((top[i]?.value ?? NaN) - s.value) <= VALUE_TOLERANCE;
     });
     storedOk = stored.count === full.positions.length && Math.abs(stored.aum - full.aum) <= Math.max(VALUE_TOLERANCE, full.aum * TOTAL_TOLERANCE) && sameTop;
     if (!storedOk) notes.push(`stored entry differs from the book: count ${stored.count}/${full.positions.length}, total $${stored.aum}/$${Math.round(full.aum)}${sameTop ? '' : ', top lines differ'}`);
@@ -127,7 +132,7 @@ export function reconcile({ stored, full, sec, declared = null }) {
   return { ok: lines.bad === 0 && countOk && totalOk && storedOk !== false, lines, count: { book: full.positions.length, sec: sec.size, ok: countOk }, total: { book: full.aum, sec: total, ok: totalOk }, storedOk, coverOk, notes };
 }
 
-async function checkFund(cik, entry) {
+export async function checkFund(cik, entry) {
   const filing = { acc: entry.acc, filingDate: entry.filed, reportDate: entry.reportDate, amendments: (entry.amendments || []).map((a) => ({ acc: a.acc, filingDate: a.filingDate })) };
   const full = await getEffectiveHoldings(cik, filing);
   // the filer's columns the other way round (valueUnits.js columnSwap): the

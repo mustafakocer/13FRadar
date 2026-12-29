@@ -6,7 +6,9 @@ import { parseStringPromise, processors } from 'xml2js';
 import { cached, TTL } from './cache.js';
 import { storedHoldings } from './holdingsStore.js';
 import { withLineFixes } from './lineCorrections.js';
+import { setWeights } from './bookWeights.js';
 import { effectiveFilings, effectiveSnapshot, isAmendmentForm, parseCoverPage } from './amendments.js';
+import { parseReportingManagers } from './filingStatus.js';
 import { RateClock } from './edgarClock.js';
 import { cacheGet, cachePut, cacheStats } from './edgarCache.js';
 
@@ -212,6 +214,27 @@ export function fetchCoverPage(cik, acc) {
   });
 }
 
+// Who reports the positions of a fund that filed a 13F-NT: the managers its
+// cover page names (filingStatus.js). [] when the document cannot be read —
+// the page then says the fund filed a notice and links it, without a name.
+export function fetchReportingManagers(cik, acc) {
+  const cikN = numCik(cik);
+  const accNo = acc.replace(/-/g, '');
+  return cached(`notice:${cikN}:${accNo}`, TTL.DAY_7, async () => {
+    const fx = fixture(`filings/${cikN}/${accNo}/primary_doc.xml`);
+    if (fx) return parseReportingManagers(fx);
+    if (FIXTURES) return [];
+    const onDisk = cacheGet(cikN, accNo, 'primary_doc.xml');
+    if (onDisk) return parseReportingManagers(onDisk);
+    const { data } = await secGet(`https://www.sec.gov/Archives/edgar/data/${cikN}/${accNo}/primary_doc.xml`, { responseType: 'text', transformResponse: [(d) => d] });
+    cachePut(cikN, accNo, 'primary_doc.xml', data);
+    return parseReportingManagers(data);
+  }).catch((e) => {
+    console.warn(`13F-NT ${acc} of ${cikN} could not be read: ${e.message}`);
+    return [];
+  });
+}
+
 export async function parse13F(xml) {
   const doc = await parseStringPromise(xml, {
     explicitArray: false,
@@ -331,7 +354,7 @@ export function aggregatePositions(rows, filingDate, { period = null, closeOf } 
     }
   }
   const aum = positions.reduce((s, p) => s + p.value, 0);
-  for (const p of positions) p.weight = aum ? (p.value / aum) * 100 : 0;
+  setWeights(positions, aum);
   // `unitFix` travels with the filing so a page can say the numbers were
   // corrected rather than quietly restating what the filer reported.
   return { aum, positions, ...(unitFix ? { unitFix } : {}), ...(columnFix ? { columnFix } : {}) };
@@ -348,7 +371,10 @@ export function getHoldings(cik, acc, filingDate, period = null) {
     // lines the filer wrote ×10, corrected by the nightly check
     // (lineCorrections.js); applied once, on both paths
     const stored = await storedHoldings(cik, acc);
-    if (stored) return withLineFixes(stored, cik, acc);
+    if (stored) {
+      setWeights(stored.positions, stored.aum);
+      return withLineFixes(stored, cik, acc);
+    }
     const xml = await fetchInfoTableXml(cik, acc);
     const rows = await parse13F(xml);
     let fd = filingDate;

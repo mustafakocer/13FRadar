@@ -1,5 +1,5 @@
 import { getUser, getProfile, noStore } from '../_lib/auth.js';
-import { hasStripe, stripePost, checkStripeAccount } from '../_lib/stripe.js';
+import { hasStripe, stripeGet, stripePost, checkStripeAccount, subscriptionOwner } from '../_lib/stripe.js';
 import { siteUrl } from '../_lib/site.js';
 import { planCatalog } from '../_lib/plans.js';
 import { metaConfigured, sendMetaEvent, browserContext, cleanEventId } from '../_lib/metaCapi.js';
@@ -11,11 +11,28 @@ import { metaConfigured, sendMetaEvent, browserContext, cleanEventId } from '../
 // amount on the page is the amount charged. Stripe sends the customer back
 // to /checkout/success or /checkout/cancel.
 //
+// An account that is not Pro can still have a live subscription: its card
+// failed and the grace ran out, or a webhook never arrived. A second checkout
+// would bill them twice, so they are sent to the Stripe portal instead, where
+// the card is fixed. (Refunded and set to end: a new purchase is right.)
+//
 // Meta (only with ?mc=1, sent when the visitor accepted marketing cookies):
 // &eid= the InitiateCheckout event id the browser's fbq() used, &fbp= &fbc=
 // the _fbp/_fbc cookies, &url= the page. InitiateCheckout goes to the
 // Conversions API here; the browser context rides on the session metadata so
 // the webhook can report the Purchase (stripe-webhook.js).
+async function stillBilling(id, customer) {
+  try {
+    const sub = await stripeGet(`/v1/subscriptions/${id}`);
+    const owner = typeof sub?.customer === 'string' ? sub.customer : sub?.customer?.id;
+    return owner === customer && subscriptionOwner(sub) === 'own' && ['active', 'trialing', 'past_due', 'unpaid'].includes(sub.status) && !sub.cancel_at_period_end && !sub.cancel_at;
+  } catch (err) {
+    // deleted long ago, or Stripe is down (then the session below fails too)
+    console.warn(`checkout: subscription ${id} could not be read: ${err.message || err}`);
+    return false;
+  }
+}
+
 export default async function handler(req, res) {
   noStore(res);
   if (req.method !== 'POST') return res.status(405).json({ error: 'POST only' });
@@ -41,10 +58,17 @@ export default async function handler(req, res) {
 
   try {
     let customer = null;
+    let subscription = null;
     try {
-      customer = (await getProfile(user.id, 'stripe_customer_id'))?.stripe_customer_id || null;
+      const p = await getProfile(user.id, 'stripe_customer_id,stripe_subscription_id');
+      customer = p?.stripe_customer_id || null;
+      subscription = p?.stripe_subscription_id || null;
     } catch {
       /* column may not exist yet */
+    }
+    if (customer && subscription && (await stillBilling(subscription, customer))) {
+      const session = await stripePost('/v1/billing_portal/sessions', { customer, return_url: `${origin}/account` });
+      return res.status(200).json({ url: session.url, portal: true });
     }
     const meta = req.query.mc === '1' && metaConfigured() ? browserContext(req, req.query) : null;
     const metaMeta = meta

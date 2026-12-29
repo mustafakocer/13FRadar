@@ -16,7 +16,7 @@ import ConsentBanner from './components/ConsentBanner.jsx';
 import TopBar from './components/TopBar.jsx';
 import { LAZY_PAGES } from './pages/lazyPages.js';
 
-const { Insiders, PennyStocks, Screen, StockScreen, Compare, Report, Watchlist, Pricing, Checkout, Account, Filers, GuruTicker, Calendar, Filings, Emerging, ReportPage, ContentPage, Congress, CongressMember, CongressCommittee, Match, LeadThanks, Unsubscribe } = Object.fromEntries(
+const { Insiders, PennyStocks, Screen, StockScreen, Compare, Report, Watchlist, Pricing, Checkout, Account, Filers, GuruTicker, Calendar, Accuracy, Filings, Emerging, ReportPage, ContentPage, Congress, CongressMember, CongressCommittee, Match, LeadThanks, Unsubscribe } = Object.fromEntries(
   Object.entries(LAZY_PAGES).map(([k, v]) => [k, v.component])
 );
 // Split pages get their own boundary: entity pages hydrate synchronously with
@@ -82,6 +82,7 @@ export default function App({ notFound = false }) {
           <Route path="/insiders/penny" element={<Lazy><PennyStocks /></Lazy>} />
           <Route path="/insiders/:signal" element={<InsiderSignal />} />
           <Route path="/rankings/:kind" element={<Rankings />} />
+          <Route path="/accuracy" element={<Lazy><Accuracy /></Lazy>} />
           <Route path="/calendar" element={<Lazy><Calendar /></Lazy>} />
           <Route path="/filings" element={<Lazy><Filings /></Lazy>} />
           <Route path="/reports" element={<Lazy><ReportPage /></Lazy>} />

@@ -43,6 +43,9 @@
 import { splitKey, isShareSplit } from './history.js';
 
 export const RATIOS = [1.5, 2, 3, 4, 5, 6, 7, 8, 10, 15, 20, 25, 30, 40, 50];
+// a reverse split comes in any number the board picks (Standard BioTools,
+// 1-for-35 in late 2026); these are taken only exactly on the ratio
+export const REVERSE_RATIOS = [12, 35, 45, 60, 75, 80, 100];
 export const TOL = 0.03;
 export const TOL_SINGLE = 0.01;
 export const SOURCE = 'inferred-13f';
@@ -58,6 +61,7 @@ export function splitRatio(x, tol = TOL) {
     if (near(x, r, tol)) return r;
     if (near(x, 1 / r, tol)) return 1 / r;
   }
+  for (const r of REVERSE_RATIOS) if (near(x, 1 / r, Math.min(tol, TOL_SINGLE))) return 1 / r;
   return null;
 }
 
@@ -142,6 +146,28 @@ export function inferSplits(history, { table = {}, closeOf } = {}) {
     else if (out.length > 1) rejected.push({ ticker: t, date: out[0].evidence.from, residual: out[0].evidence.residual, holders: out[0].evidence.holders, why: `${out.length} steps in one series: a wrong close, not a split` });
   }
   return { byTicker, rejected: rejected.sort((a, b) => a.ticker.localeCompare(b.ticker)) };
+}
+
+// The newest quarter of every filer, as history rows: the ten largest share
+// lines of ~9,000 filings (latest-holdings.json) next to the tracked funds'
+// books. A split after the last report is read off many holders instead of
+// one or two, and on securities no tracked fund holds. Only the quarter the
+// history ends at, share lines, and filers outside the history (their lines
+// are there already).
+export function universeRows(latest, history, tickerOf) {
+  const dates = Object.values(history?.gurus || {}).map((g) => g.quarters?.at(-1)?.reportDate).filter(Boolean).sort();
+  const quarter = dates.at(-1);
+  const gurus = {};
+  for (const [cik, e] of Object.entries(latest || {})) {
+    if (!quarter || e.reportDate !== quarter || history.gurus[cik]) continue;
+    const positions = {};
+    for (const p of e.top || []) {
+      const ticker = p.putCall || p.prn ? null : tickerOf(p.cusip);
+      if (ticker) positions[p.cusip] = { ticker, series: [[quarter, p.shares, p.value]] };
+    }
+    if (Object.keys(positions).length) gurus[`u${cik}`] = { positions };
+  }
+  return gurus;
 }
 
 // The table and the inferred splits as one table. The table wins: an

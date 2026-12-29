@@ -9,6 +9,8 @@ import { fmtMoney, fmtNum, fmtPct, fmtPx, deltaClass, quarterLabel } from '../li
 import { breadcrumbs, quarterText } from '../lib/seoTemplates.js';
 import { timeHeldLabel } from '../lib/timeHeld.js';
 import { Disclaimer } from '../components/Faq.jsx';
+import ProGate from '../components/ProGate.jsx';
+import { useAuth } from '../auth.jsx';
 
 const fill = (s, vars) => s.replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? '');
 
@@ -23,16 +25,19 @@ function Kpi({ label, value, sub, cls = '' }) {
 }
 
 // /guru/:slug/:ticker — every quarter's activity for one guru × security
-// pair, from the precomputed history (public, indexable).
+// pair, from the precomputed history (public, indexable). Outside the fund's
+// ten largest holdings a free reader gets what it did each quarter; the share
+// counts, values, weights and cost are Pro (api/_handlers/guru-history.js).
 export default function GuruTicker() {
   const { slug, ticker } = useParams();
   const { t, lang } = useI18n();
+  const { isPro } = useAuth();
   const slugQ = useQuery({ queryKey: ['slug', slug], queryFn: () => api.slug(slug), staleTime: Infinity, retry: 0 });
   const cik = slugQ.data?.cik || null;
   const tk = String(ticker || '').toUpperCase();
   const pair = useQuery({
-    queryKey: ['guru-ticker', cik, tk],
-    queryFn: () => api.guruTicker(cik, tk),
+    queryKey: ['guru-ticker', cik, tk, isPro],
+    queryFn: () => api.guruTicker(cik, tk, { full: isPro }),
     enabled: !!cik,
     staleTime: 6 * 60 * 60 * 1000,
     retry: 0,
@@ -44,14 +49,27 @@ export default function GuruTicker() {
   useSeo(
     useMemo(() => {
       if (!d) return { title: `${name || slug} — ${tk} | Fundocap`, path: `/guru/${slug}/${tk}` };
-      const held = latest?.shares > 0;
+      const held = d.heldQuarters > 0;
       const qt = quarterText(latest?.reportDate, lang);
+      const since = timeHeldLabel(d.heldQuarters, lang, { dataFrom: d.dataFrom });
+      const position =
+        lang === 'tr'
+          ? !held
+            ? `pozisyon ${qt} itibarıyla kapalı.`
+            : d.locked
+              ? `${qt} itibarıyla portföyde, elde tutma süresi ${since}.`
+              : `${qt} itibarıyla ${fmtNum(latest.shares)} adet, portföyün ${fmtPct(latest.weight, { sign: false, digits: 2 })}'i, ${since} elde tutuluyor.`
+          : !held
+            ? `position closed as of ${qt}.`
+            : d.locked
+              ? `in the portfolio as of ${qt}, held for ${since}.`
+              : `${fmtNum(latest.shares)} shares as of ${qt}, ${fmtPct(latest.weight, { sign: false, digits: 2 })} of the portfolio, held for ${since}.`;
       return {
         title: `${fill(t('pair.title'), { name, ticker: tk })} | Fundocap`,
         description:
           lang === 'tr'
-            ? `${name} ${tk} (${d.issuer}) pozisyonunu ${d.rows.length} çeyrek boyunca nasıl değiştirdi: ${held ? `${qt} itibarıyla ${fmtNum(latest.shares)} adet, portföyün ${fmtPct(latest.weight, { sign: false, digits: 2 })}'i, ${timeHeldLabel(d.heldQuarters, lang, { dataFrom: d.dataFrom })} elde tutuluyor.` : `pozisyon ${qt} itibarıyla kapalı.`}`
-            : `How ${name} traded ${tk} (${d.issuer}) over ${d.rows.length} quarters: ${held ? `${fmtNum(latest.shares)} shares as of ${qt}, ${fmtPct(latest.weight, { sign: false, digits: 2 })} of the portfolio, held for ${timeHeldLabel(d.heldQuarters, lang, { dataFrom: d.dataFrom })}.` : `position closed as of ${qt}.`}`,
+            ? `${name} ${tk} (${d.issuer}) pozisyonunu ${d.rows.length} çeyrek boyunca nasıl değiştirdi: ${position}`
+            : `How ${name} traded ${tk} (${d.issuer}) over ${d.rows.length} quarters: ${position}`,
         path: `/guru/${slug}/${tk}`,
         type: 'article',
         jsonLd: [breadcrumbs(lang, [[lang === 'tr' ? 'Usta Yatırımcılar' : 'Superinvestors', '/gurus'], [name, `/guru/${slug}`], [tk, `/guru/${slug}/${tk}`]])],
@@ -90,6 +108,8 @@ export default function GuruTicker() {
           <Link to={`/stock/${tk}?cusip=${d.cusip}`} className="btn ghost">{t('pair.backStock')} →</Link>
         </div>
       </div>
+      {/* above the table: a 40-quarter history would bury it */}
+      {d.locked && <div style={{ marginBottom: 16 }}><ProGate note={t('pair.locked')} /></div>}
       {/* what the guru probably paid, against today's price (costBasis.js) */}
       {cost && (cost.avgBuy != null || cost.unpriced) && (
         <div className="grid grid-3" style={{ marginBottom: 16 }}>
@@ -119,11 +139,15 @@ export default function GuruTicker() {
                 <th className="l">{t('hist.quarter')}</th>
                 <th className="l">{t('hist.filed')}</th>
                 <th className="l">{t('pair.activity')}</th>
-                <th>{t('pair.shares')}</th>
-                <th>{t('pair.delta')}</th>
-                <th>{t('pair.deltaPct')}</th>
-                <th>{t('table.value')}</th>
-                <th>{t('pair.weight')}</th>
+                {!d.locked && (
+                  <>
+                    <th>{t('pair.shares')}</th>
+                    <th>{t('pair.delta')}</th>
+                    <th>{t('pair.deltaPct')}</th>
+                    <th>{t('table.value')}</th>
+                    <th>{t('pair.weight')}</th>
+                  </>
+                )}
                 <th>{t('pair.avgClose')}</th>
                 <th>{t('pair.range')}</th>
               </tr>
@@ -138,11 +162,15 @@ export default function GuruTicker() {
                       {t(`pair.act.${r.activity}`)}
                     </span>
                   </td>
-                  <td className="num">{r.shares ? fmtNum(r.shares) : '—'}</td>
-                  <td className={`num ${deltaClass(r.deltaShares)}`}>{r.deltaShares ? fmtNum(r.deltaShares) : '—'}</td>
-                  <td className={`num ${deltaClass(r.deltaPct)}`}>{r.deltaPct != null ? fmtPct(r.deltaPct) : '—'}</td>
-                  <td className="num">{r.value ? fmtMoney(r.value) : '—'}</td>
-                  <td className="num">{r.weight ? fmtPct(r.weight, { sign: false, digits: 2 }) : '—'}</td>
+                  {!d.locked && (
+                    <>
+                      <td className="num">{r.shares ? fmtNum(r.shares) : '—'}</td>
+                      <td className={`num ${deltaClass(r.deltaShares)}`}>{r.deltaShares ? fmtNum(r.deltaShares) : '—'}</td>
+                      <td className={`num ${deltaClass(r.deltaPct)}`}>{r.deltaPct != null ? fmtPct(r.deltaPct) : '—'}</td>
+                      <td className="num">{r.value ? fmtMoney(r.value) : '—'}</td>
+                      <td className="num">{r.weight ? fmtPct(r.weight, { sign: false, digits: 2 }) : '—'}</td>
+                    </>
+                  )}
                   <td className="num">{r.avgClose != null ? fmtPx(r.avgClose) : '—'}</td>
                   <td className="num muted">{r.lo != null ? `${fmtPx(r.lo)} – ${fmtPx(r.hi)}` : '—'}</td>
                 </tr>
@@ -150,8 +178,8 @@ export default function GuruTicker() {
             </tbody>
           </table>
         </div>
-        <p className="muted small mt8">{t('hist.splitNote')}</p>
-        <p className="muted small mt8">{t('pair.costNote')}</p>
+        {!d.locked && <p className="muted small mt8">{t('hist.splitNote')}</p>}
+        {!d.locked && <p className="muted small mt8">{t('pair.costNote')}</p>}
         <Disclaimer />
       </div>
     </div>

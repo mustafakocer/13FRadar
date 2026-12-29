@@ -132,7 +132,7 @@ export const api = {
     return get(`/api/guru-stocks${q ? `?${q}` : ''}`);
   },
   guruOptions: () => get('/api/guru-stocks?view=options'),
-  guruTicker: (cik, ticker) => get(`/api/guru-history-ticker/${cik}/${encodeURIComponent(ticker)}`),
+  guruTicker: (cik, ticker, { full = false } = {}) => get(`/api/guru-history-ticker/${cik}/${encodeURIComponent(ticker)}${full ? '?full=1' : ''}`),
   slug: (slug) => get(`/api/slug-of/${encodeURIComponent(slug)}`),
   gurus: () => get('/api/slug?kind=guru'),
   filersByLetter: (letter) => get(`/api/slug?letter=${encodeURIComponent(letter)}`),

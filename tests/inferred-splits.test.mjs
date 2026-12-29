@@ -11,7 +11,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { root } from './helpers.mjs';
-import { inferSplits, mergeSplitTables, rowResidual, splitRatio, SOURCE } from '../api/_lib/inferredSplits.js';
+import { inferSplits, mergeSplitTables, rowResidual, splitRatio, universeRows, SOURCE } from '../api/_lib/inferredSplits.js';
+import { tickerFor } from '../api/_lib/securityMaster.js';
 import { closeOn } from '../api/_lib/valueUnits.js';
 import { loadSplits, splitAdjustPrev, splitFactor } from '../api/_lib/splitAdjust.js';
 import { reconcileSplits, splitAdjust } from '../api/_lib/history.js';
@@ -211,8 +212,11 @@ for (const ticker of ['SOXX', 'ITA']) {
 
 test('the real history: what the rules infer today is exactly what the committed file holds', async () => {
   const { closeOn } = await import('../api/_lib/valueUnits.js');
-  const { byTicker } = inferSplits(history, { table: loadSplits({ inferred: false }), closeOf: closeOn });
   const file = JSON.parse(fs.readFileSync(path.join(root, 'api', '_data', 'splits-inferred.json'), 'utf8'));
+  // read as the job reads it: next to every other filer's newest top ten, and
+  // against last night's answer (scripts/build-inferred-splits.mjs)
+  const latest = JSON.parse(fs.readFileSync(path.join(root, 'api', '_data', 'latest-holdings.json'), 'utf8')).byCik;
+  const { byTicker } = inferSplits({ gurus: { ...history.gurus, ...universeRows(latest, history, tickerFor) } }, { table: loadSplits({ inferred: false }), closeOf: closeOn, previous: file.byTicker });
   const keys = (o) => Object.entries(o).map(([t, l]) => `${t}:${l.map((s) => `${s.date}x${s.ratio}`).join(',')}`).sort();
   // the nightly job writes the file before it rebuilds the history, so the
   // two can be one night apart: every split in the file must still be

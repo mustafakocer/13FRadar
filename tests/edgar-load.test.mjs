@@ -156,5 +156,24 @@ test('dry run reports the plan; an incremental walk merges onto the stored quart
   assert.equal(JSON.parse(fs.readFileSync(out, 'utf8')).gurus[cik].reread, undefined, 'and owes nothing after it');
   r = run();
   assert.match(r.stdout, /reusing 2 quarters/);
+  // step 6: EDGAR moves the older quarter from the inline list to a further
+  // page; the history still has it, and a page that cannot be read carries the
+  // stored entry over instead of shortening it
+  const name = `CIK${cik}-submissions-001.json`;
+  const rolled = JSON.parse(JSON.stringify(full));
+  const page = {};
+  for (const k of Object.keys(full.filings.recent)) {
+    page[k] = full.filings.recent[k].slice(1);
+    rolled.filings.recent[k] = full.filings.recent[k].slice(0, 1);
+  }
+  rolled.filings.files = [{ name, filingCount: page.form.length, filingFrom: page.filingDate.at(-1), filingTo: page.filingDate[0] }];
+  fs.writeFileSync(subFile, JSON.stringify(rolled));
+  fs.writeFileSync(path.join(fix, 'submissions', name), JSON.stringify(page));
+  r = run({ GURU_HISTORY_FORCE: '1' });
+  assert.equal(r.status, 0, r.stderr);
+  assert.deepEqual(JSON.parse(fs.readFileSync(out, 'utf8')).gurus[cik].quarters, ref.quarters, 'the quarter on the second page is still read');
+  fs.writeFileSync(path.join(fix, 'submissions', name), '{}');
+  run({ GURU_HISTORY_FORCE: '1' });
+  assert.equal(JSON.parse(fs.readFileSync(out, 'utf8')).gurus[cik].quarters.length, 2, 'a page EDGAR did not serve shortens nothing');
   fs.rmSync(tmp, { recursive: true, force: true });
 });

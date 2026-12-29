@@ -36,27 +36,27 @@ export default function ChangeStory({ changes }) {
   if (c.new)
     lines.push(
       <span key="new">
-        <b className="delta-pos">{c.new}</b> {t('story.boughtNew')}{' '}
+        <b className="delta-pos">{c.new}</b> {fresh.length ? t('story.boughtNew') : t('story.boughtNew').replace(/:$/, '')}{' '}
         {fresh.slice(0, 3).map((p, i) => (
           <span key={`${p.cusip}|${p.putCall || ''}`}>
             {i > 0 && ', '}
             <Tick p={p} /> <span className="muted">({fmtPct(p.weight, { sign: false })}{!p.putCall && heldBeforeListing(p, changes.reportDate, listedOn) ? ` · ${t('manager.preIpoBadge')}` : ''})</span>
           </span>
         ))}
-        {c.new > 3 && <span className="muted"> +{c.new - 3}</span>}
+        {fresh.length > 0 && c.new > Math.min(3, fresh.length) && <span className="muted"> +{c.new - Math.min(3, fresh.length)}</span>}
       </span>
     );
   if (c.exited)
     lines.push(
       <span key="exit">
-        <b className="delta-neg">{c.exited}</b> {t('story.exitedAll')}{' '}
+        <b className="delta-neg">{c.exited}</b> {exited.length ? t('story.exitedAll') : t('story.exitedAll').replace(/:$/, '')}{' '}
         {exited.slice(0, 3).map((p, i) => (
           <span key={`${p.cusip}|${p.putCall || ''}`}>
             {i > 0 && ', '}
             <Tick p={p} />
           </span>
         ))}
-        {c.exited > 3 && <span className="muted"> +{c.exited - 3}</span>}
+        {exited.length > 0 && c.exited > Math.min(3, exited.length) && <span className="muted"> +{c.exited - Math.min(3, exited.length)}</span>}
       </span>
     );
   if (inc)

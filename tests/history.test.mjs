@@ -67,5 +67,8 @@ test('Berkshire KO in the stored history: held since the first quarter of the da
   const g = H.gurus['0001067983'];
   const ko = Object.values(resolveTimeHeld(g)).find((x) => x.ticker === 'KO');
   assert.equal(ko.dataFrom, g.quarters[0].reportDate);
-  assert.match(timeHeldLabel(ko.quarters, 'tr', { dataFrom: ko.dataFrom }), /^\d+,\d\+ Yıl \(veri 2016'dan\)$|^>10 Yıl$/);
+  // the ten-year window moves a quarter at a time, and its first year with it
+  const { trAblative } = await import('../client/src/lib/timeHeld.js');
+  const year = Number(ko.dataFrom.slice(0, 4));
+  assert.match(timeHeldLabel(ko.quarters, 'tr', { dataFrom: ko.dataFrom }), new RegExp(`^\\d+(,\\d)?\\+ Yıl \\(veri ${year}${trAblative(year)}\\)$|^>10 Yıl$`));
 });

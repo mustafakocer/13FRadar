@@ -40,7 +40,7 @@
 // The dry run prints the plan before a request is made.
 import fs from 'node:fs';
 import path from 'node:path';
-import { getSubmissions, list13F, getEffectiveHoldings, edgarStats } from '../api/_lib/sec.js';
+import { getSubmissionsBack, list13F, getEffectiveHoldings, edgarStats } from '../api/_lib/sec.js';
 import { cacheHas, cacheEnabled } from '../api/_lib/edgarCache.js';
 import { planRebuild, estimateRequests, estimateSeconds } from '../api/_lib/historyPlan.js';
 import { mapLimit } from '../api/_lib/mapLimit.js';
@@ -172,7 +172,7 @@ for (const [cik, name] of gurus) {
   let filings;
   try {
     // one entry per period, newest period first; oldest → newest for the walk
-    filings = list13F(await getSubmissions(cik)).slice(0, QUARTERS).reverse();
+    filings = list13F(await getSubmissionsBack(cik, QUARTERS)).slice(0, QUARTERS).reverse();
   } catch (e) {
     carryOver(cik, name, `submissions failed (${e.message})`);
     continue;
@@ -198,7 +198,7 @@ for (const [cik, name] of gurus) {
   const snaps = (
     await mapLimit(plan.fetch, 3, async (f) => {
       try {
-        const { aum, positions, amendments } = await getEffectiveHoldings(cik, f);
+        const { aum, positions, amendments, unitFix } = await getEffectiveHoldings(cik, f);
         tablesRead += 1 + (f.amendments?.length || 0);
         const options = positions.filter((p) => p.putCall);
         return {
@@ -209,6 +209,7 @@ for (const [cik, name] of gurus) {
           optionLines: options.length,
           positions: positions.filter((p) => !p.putCall),
           amendments: amendments || [],
+          unitFix: unitFix || null,
         };
       } catch (e) {
         console.warn(`${name} ${f.acc}: ${e.message}`);
@@ -271,6 +272,9 @@ for (const [cik, name] of gurus) {
         addCount: prev ? t.addCount : null,
         reduceCount: prev ? t.reduceCount : null,
         top10: s.positions.slice(0, 10).map((p) => p.cusip),
+        // filed in the wrong unit and rescaled on read: the mark goes on the row,
+        // or a full walk wipes the filing off unit-corrections.json
+        ...(s.unitFix?.factor ? { unitFix: s.unitFix } : {}),
         ...(s.amendments.length
           ? { amended: s.amendments.map((a) => ({ acc: a.acc, filed: a.filingDate, type: a.type, positions: a.positions })) }
           : {}),

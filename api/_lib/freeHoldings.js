@@ -60,3 +60,17 @@ export function followingFiling(filings = [], filing = null) {
   const i = filings.findIndex((f) => f.acc === filing.acc);
   return i > 0 ? filings[i - 1] : null;
 }
+
+// The CUSIPs of a stored history's (guru-history.json) FREE_ROWS largest
+// holdings in its latest quarter: what the free view of that filing shows.
+export function largestHeld(g, rows = FREE_ROWS) {
+  const last = g?.quarters?.at(-1)?.reportDate;
+  return new Set(
+    Object.entries(g?.positions || {})
+      .filter(([, e]) => e.heldQuarters > 0)
+      .map(([cusip, e]) => [cusip, (e.series || []).find((r) => r[0] === last)?.[2] || 0])
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, rows)
+      .map(([cusip]) => cusip)
+  );
+}

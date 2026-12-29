@@ -114,7 +114,8 @@ export const api = {
   congressMember: (slug) => get(`/api/congress-member/${encodeURIComponent(slug)}`),
   congressCommittee: (slug) => get(`/api/congress-committee/${encodeURIComponent(slug)}`),
   congressTicker: (ticker) => get(`/api/congress-ticker/${encodeURIComponent(ticker)}`),
-  guruHistory: (cik) => get(`/api/guru-history/${cik}`),
+  // free: time held and cost of the ten largest holdings; full: Pro only
+  guruHistory: (cik, { full = false } = {}) => get(`/api/guru-history/${cik}${full ? '?full=1' : ''}`),
   guruForm4: (cik) => get(`/api/guru-form4/${cik}`),
   guruPerformance: (cik) => get(`/api/guru-performance-of/${cik}`),
   guruPerformanceList: () => get('/api/guru-performance'),

@@ -388,14 +388,19 @@ function managerFaqText({ lang, name, filing, holdings, changes }) {
   // a count the build did not keep (null, a partly stored book): the names
   // alone, without a total
   const c = Object.fromEntries(Object.entries(changes?.counts || {}).map(([k, v]) => [k, v ?? (changes[k] || []).length]));
+  // Markel, 2026 Q3: sixteen new positions, none ever among its hundred
+  // largest, which is what the history keeps by name. The count is said, and
+  // why no name follows it.
+  const line = (key, head, unnamed) =>
+    !c[key] ? '' : names(changes[key]) ? `${head}: ${names(changes[key])}${more(changes[key], c[key])}.` : unnamed.replace('{n}', c[key]);
   if (lang === 'tr') {
     const bought = [
-      c.new ? `Yeni alınan: ${names(changes.new)}${more(changes.new, c.new)}.` : '',
-      c.added ? `Artırılan: ${names(changes.added)}${more(changes.added, c.added)}.` : '',
+      line('new', 'Yeni alınan', 'En büyük 100 pozisyonun dışında {n} yeni alım.'),
+      line('added', 'Artırılan', 'En büyük 100 pozisyonun dışında {n} artırım.'),
     ].filter(Boolean).join(' ');
     const sold = [
-      c.reduced ? `Azaltılan: ${names(changes.reduced)}${more(changes.reduced, c.reduced)}.` : '',
-      c.exited ? `Tamamen çıkılan: ${names(changes.exited)}${more(changes.exited, c.exited)}.` : '',
+      line('reduced', 'Azaltılan', 'En büyük 100 pozisyonun dışında {n} azaltma.'),
+      line('exited', 'Tamamen çıkılan', 'En büyük 100 pozisyonun dışında {n} tam çıkış.'),
     ].filter(Boolean).join(' ');
     return [
       [
@@ -413,12 +418,12 @@ function managerFaqText({ lang, name, filing, holdings, changes }) {
     ];
   }
   const bought = [
-    c.new ? `New positions: ${names(changes.new)}${more(changes.new, c.new)}.` : '',
-    c.added ? `Added to: ${names(changes.added)}${more(changes.added, c.added)}.` : '',
+    line('new', 'New positions', '{n} new, none among its 100 largest positions.'),
+    line('added', 'Added to', '{n} added to, none among its 100 largest positions.'),
   ].filter(Boolean).join(' ');
   const sold = [
-    c.reduced ? `Reduced: ${names(changes.reduced)}${more(changes.reduced, c.reduced)}.` : '',
-    c.exited ? `Sold out entirely: ${names(changes.exited)}${more(changes.exited, c.exited)}.` : '',
+    line('reduced', 'Reduced', '{n} reduced, none among its 100 largest positions.'),
+    line('exited', 'Sold out entirely', '{n} sold out entirely, none among its 100 largest positions.'),
   ].filter(Boolean).join(' ');
   return [
     [

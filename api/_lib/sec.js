@@ -107,6 +107,36 @@ export function getSubmissions(cik) {
   });
 }
 
+// The feed with enough of its past to hold `periods` 13F periods. EDGAR lists
+// a filer's latest ~1,000 filings inline and moves the rest to further pages
+// (filings.files); a filer that also files Forms 3, 4 and 13G by the hundred
+// has fewer than ten years inline, and fewer every month: on 29 December 2026
+// Berkshire's oldest quarter left the page, and the history with it. Pages are
+// read newest first until there is one period to spare (the oldest inline one
+// can be an amendment whose original is on the next page), back to the 2013
+// XML mandate. A page that cannot be read is an error, not a shorter history.
+const XML_SINCE = '2013-05-20';
+const FEED_COLUMNS = ['accessionNumber', 'form', 'filingDate', 'reportDate'];
+export async function getSubmissionsBack(cik, periods) {
+  const sub = await getSubmissions(cik);
+  const pages = (sub?.filings?.files || [])
+    .filter((f) => /^CIK\d{10}-submissions-\d+\.json$/.test(f?.name || '') && f.filingTo >= XML_SINCE)
+    .sort((a, b) => (a.filingTo < b.filingTo ? 1 : -1));
+  let out = sub;
+  for (const { name } of pages) {
+    if (list13F(out).length > periods) break;
+    const page = await cached(`sub:${name}`, TTL.HOUR_1, async () => {
+      const fx = fixture(`submissions/${name}`);
+      return fx ? JSON.parse(fx) : (await secGet(`https://data.sec.gov/submissions/${name}`)).data;
+    });
+    if (!Array.isArray(page?.accessionNumber)) throw new Error(`${name}: not a submissions page`);
+    const at = page.filingDate.map((d, i) => (d >= XML_SINCE ? i : -1)).filter((i) => i >= 0);
+    const recent = Object.fromEntries(FEED_COLUMNS.map((k) => [k, [...(out.filings.recent?.[k] || []), ...at.map((i) => page[k][i])]]));
+    out = { ...out, filings: { ...out.filings, recent } };
+  }
+  return out;
+}
+
 // Every 13F-HR and 13F-HR/A in the submissions feed, one row per accession,
 // newest filed first — the raw list, for the audit trail and the filing feed.
 export function list13FAll(sub) {

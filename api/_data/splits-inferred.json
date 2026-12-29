@@ -1,7 +1,35 @@
 {
- "updatedAt": "2026-12-29T13:30:20.448Z",
+ "updatedAt": "2026-12-29T14:03:47.666Z",
  "note": "Splits missing from splits.json, read off 13F implied prices (api/_lib/inferredSplits.js). Generated — do not edit.",
  "byTicker": {
+  "AMCR": [
+   {
+    "date": "2025-10-01",
+    "ratio": 0.2,
+    "source": "inferred-13f",
+    "evidence": {
+     "from": "2025-09-30",
+     "until": "2026-09-30",
+     "holders": 1,
+     "residual": 0.2,
+     "filed": 8.179997
+    }
+   }
+  ],
+  "EAF": [
+   {
+    "date": "2025-07-01",
+    "ratio": 0.1,
+    "source": "inferred-13f",
+    "evidence": {
+     "from": "2025-06-30",
+     "until": "2025-09-30",
+     "holders": 2,
+     "residual": 0.099959,
+     "filed": 0.9726
+    }
+   }
+  ],
   "EFG": [
    {
     "date": "2026-10-01",
@@ -96,7 +124,7 @@
      "until": "2026-09-30",
      "holders": 1,
      "residual": 0.1,
-     "filed": 0.784
+     "filed": 0.7839998
     }
    }
   ],

@@ -1,5 +1,5 @@
 {
-  "worst": "warn",
+  "worst": "ok",
   "datasets": [
     {
       "key": "consensus",
@@ -142,18 +142,7 @@
         "resolved": 9214,
         "unresolved": 1470
       },
-      "findings": [
-        {
-          "rule": "drift",
-          "severity": "warn",
-          "message": "resolved moved +22.3%, 7537 → 9214"
-        },
-        {
-          "rule": "drift",
-          "severity": "warn",
-          "message": "unresolved moved +873.5%, 151 → 1470"
-        }
-      ]
+      "findings": []
     },
     {
       "key": "related",

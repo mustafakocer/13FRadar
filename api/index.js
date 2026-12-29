@@ -105,21 +105,28 @@ export default async function handler(req, res) {
   //  2. req.query.route, injected by the dev server
   //  3. parsed from req.url as a last resort
   const raw = req.query.__path ?? req.query.route ?? null;
-  let route = Array.isArray(raw)
-    ? raw.filter(Boolean)
-    : decodeURIComponent(String(raw || '')).split('/').filter(Boolean);
-  if (!route.length) {
-    const path = String(req.url || '').split('?')[0];
-    route = path
-      .replace(/^\/api\/?/, '')
-      .split('/')
-      .filter(Boolean)
-      .map(decodeURIComponent);
+  let route;
+  try {
+    route = Array.isArray(raw)
+      ? raw.filter(Boolean)
+      : decodeURIComponent(String(raw || '')).split('/').filter(Boolean);
+    if (!route.length) {
+      const path = String(req.url || '').split('?')[0];
+      route = path
+        .replace(/^\/api\/?/, '')
+        .split('/')
+        .filter(Boolean)
+        .map(decodeURIComponent);
+    }
+  } catch {
+    // a malformed escape ("/api/%E0%A4%A") is the caller's mistake, not a 500
+    return res.status(400).json({ error: 'Bad request' });
   }
   delete req.query.route;
   delete req.query.__path;
 
-  const def = ROUTES[route[0]];
+  // own keys only: "constructor" is not a route
+  const def = Object.hasOwn(ROUTES, String(route[0])) ? ROUTES[route[0]] : null;
   if (!def || route.length - 1 !== def.length - 1) {
     return res.status(404).json({ error: 'Not found' });
   }

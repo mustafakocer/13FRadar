@@ -28,7 +28,7 @@ import path from 'node:path';
 import { root } from './helpers.mjs';
 import { closeOn } from '../api/_lib/valueUnits.js';
 import { loadSplits } from '../api/_lib/splitAdjust.js';
-import { rowResidual } from '../api/_lib/inferredSplits.js';
+import { rowResidual, inferSplits, mergeSplitTables } from '../api/_lib/inferredSplits.js';
 
 export const BAND = 2.5;
 export const KNOWN = {
@@ -82,7 +82,11 @@ test('archiveAnomalies: a series off by a multiple is flagged, an ordinary one i
 
 test('price archive: no held ticker is priced at a multiple of what its filings imply, beyond the known ones', (t) => {
   const history = JSON.parse(fs.readFileSync(path.join(root, 'api', '_data', 'guru-history.json'), 'utf8'));
-  const { checked, anomalies } = archiveAnomalies(history);
+  // the splits the next build reads off these same filings (inferredSplits.js):
+  // a split announced since the last build explains itself, it is not an anomaly
+  const table = loadSplits({ inferred: false });
+  const splits = mergeSplitTables(table, inferSplits(history, { table, closeOf: closeOn }).byTicker);
+  const { checked, anomalies } = archiveAnomalies(history, { splits });
   assert.ok(checked > 500, `only ${checked} ticker-quarters could be priced: the archive or the history is not being read`);
   const unknown = anomalies.filter((a) => !KNOWN[a.ticker]);
   assert.deepEqual(

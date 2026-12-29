@@ -41,7 +41,7 @@ function spyLookup(firstDate) {
 
 export default async function handler(req, res) {
   const cik = String(req.query.cik || '').replace(/\D/g, '');
-  const limit = Math.min(Number(req.query.limit) || 12, 16);
+  const limit = Math.min(Math.max(Math.trunc(Number(req.query.limit)) || 12, 1), 16);
   if (!cik) return res.status(400).json({ error: 'Missing CIK' });
 
   try {

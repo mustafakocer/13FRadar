@@ -47,6 +47,7 @@ export default function Footer() {
           {LEARN.map(([en, tr, k]) => (
             <Link key={k} to={lang === 'tr' ? tr : en}>{t(k)}</Link>
           ))}
+          <Link to="/accuracy">{t('acc.title')}</Link>
           <Link to="/calendar">{t('cal.title')}</Link>
           <Link to="/reports">{t('rep.indexSub')}</Link>
         </div>

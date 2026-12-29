@@ -5,6 +5,7 @@ import {
   applyStripeEvent,
   findUserByCustomer,
   findProfileByCustomer,
+  getProfile,
 } from '../_lib/auth.js';
 import {
   verifyStripeSignature,
@@ -92,6 +93,15 @@ import { sendMetaEvent } from '../_lib/metaCapi.js';
 // Both checks run before stripe_events is consulted, so the idempotency
 // below is unchanged.
 //
+// One subscription at a time decides the plan: the one stored on the profile
+// (profiles.stripe_subscription_id, set by the checkout). A customer who
+// cancels at period end and buys again has two for a while, and the old one's
+// deletion, weeks later, used to take Pro away from the new, paid one:
+//   the end of another subscription       ignored:other-subscription
+//   the renewal of another one, while the
+//   stored one is paid for at least as long   the same
+//   checkout.session.completed            always moves the profile to its own
+//
 // The Supabase user is client_reference_id / metadata.user_id, both set by
 // /api/checkout to the auth uid, with a fallback lookup by the Stripe customer
 // id stored on the profile. Never by e-mail address.
@@ -130,6 +140,17 @@ function refusal(sub, grants) {
   if (owner === 'foreign') return 'ignored:foreign-price';
   if (owner === 'unconfigured' && grants) return 'ignored:prices-not-configured';
   return null;
+}
+
+// Whether a subscription event is about another subscription than the one
+// the profile lives on, and so has no say: see "One subscription at a time".
+// Throws when the profile cannot be read — Stripe then retries.
+async function overruled(userId, subId, patch) {
+  const p = await getProfile(userId, 'plan,plan_expires,stripe_subscription_id');
+  if (!p?.stripe_subscription_id || !subId || p.stripe_subscription_id === subId) return false;
+  if (patch.plan !== 'pro') return true;
+  const paidTo = Date.parse(p.plan_expires || '');
+  return p.plan === 'pro' && Number.isFinite(paidTo) && paidTo > Date.now() && paidTo >= Date.parse(patch.plan_expires || 0);
 }
 
 // A renewal's charge is created at the period start, a retried one after it;
@@ -194,7 +215,9 @@ async function decide(type, obj) {
     if (refused) return { outcome: refused };
     const userId = await resolveUser(obj);
     if (!userId) return { outcome: 'skipped:no-user' };
-    return { userId, outcome: 'applied', patch: { plan: 'free', plan_expires: null, stripe_subscription_id: null } };
+    const patch = { plan: 'free', plan_expires: null, stripe_subscription_id: null };
+    if (await overruled(userId, obj.id, patch)) return { userId, outcome: 'ignored:other-subscription' };
+    return { userId, outcome: 'applied', patch };
   }
 
   if (type === 'customer.subscription.created' || type === 'customer.subscription.updated') {
@@ -205,6 +228,7 @@ async function decide(type, obj) {
     const userId = await resolveUser(obj);
     if (!userId) return { outcome: 'skipped:no-user' };
     const patch = { plan: decision.plan, plan_expires: decision.expires };
+    if (await overruled(userId, obj.id, patch)) return { userId, outcome: 'ignored:other-subscription' };
     // the ids too, in case this arrived before checkout.session.completed
     if (idOf(obj.customer)) patch.stripe_customer_id = idOf(obj.customer);
     if (obj.id) patch.stripe_subscription_id = obj.id;

@@ -20,7 +20,7 @@ import { fxBrief, clusterBrief, CLUSTER_ROWS } from '../_lib/insiderTeaser.js';
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import { fundamentalsFor } from '../_lib/fundamentals.js';
-import { readPreview } from '../_lib/insiderPreview.js';
+import { PREVIEW_TABS, readPreview } from '../_lib/insiderPreview.js';
 
 // GET /api/insider-feed — SEC Form 4 open-market transactions.
 //
@@ -334,7 +334,10 @@ export default async function handler(req, res) {
 // build makes that copy, and how the tests compare the two.
 export async function answer(rawQuery, { free = true, now = Date.now(), prebuilt = true } = {}) {
   // the preview knows only the tab: a filter a free reader typed is ignored
-  const query = free ? { tab: rawQuery.tab } : rawQuery;
+  // (and only a tab the page has: any other word used to skip the ready copy
+  // and every tab rule below it)
+  const asked = String(rawQuery.tab || 'latest');
+  const query = { ...(free ? {} : rawQuery), tab: PREVIEW_TABS.includes(asked) ? asked : 'latest' };
   if (free && prebuilt) {
     const ready = readPreview(String(query.tab || 'latest'), now);
     if (ready) return ready;

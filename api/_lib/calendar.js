@@ -1,6 +1,13 @@
 // 13F filing calendar: deadlines are 45 days after each quarter end, rolled
-// forward to the next business day (weekends only — SEC holiday shifts are
-// rare and noted on the page).
+// forward to the next day the SEC is open (17 CFR 240.0-3: a due date on a
+// Saturday, Sunday or holiday moves to the next business day).
+//
+// The holiday is not a corner case. 14 February on a weekend always rolls
+// onto the third Monday of February, Washington's Birthday — so the deadline
+// is the Tuesday: 17 February 2026, 16 February 2027. The page said Monday.
+// That holiday is computed; the rest come from the SEC calendar's list.
+import { isSecBusinessDay } from '../../client/src/lib/secCalendar.js';
+
 const QUARTER_ENDS = [
   [3, 31],
   [6, 30],
@@ -11,9 +18,11 @@ const pad = (n) => String(n).padStart(2, '0');
 const iso = (d) => `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
 const addDays = (d, n) => new Date(d.getTime() + n * 86400000);
 
+const isPresidentsDay = (d) => d.getUTCMonth() === 1 && d.getUTCDay() === 1 && d.getUTCDate() >= 15 && d.getUTCDate() <= 21;
+
 export function deadlineFor(quarterEndIso) {
   let d = addDays(new Date(`${quarterEndIso}T00:00:00Z`), 45);
-  while (d.getUTCDay() === 0 || d.getUTCDay() === 6) d = addDays(d, 1);
+  while (!isSecBusinessDay(iso(d)) || isPresidentsDay(d)) d = addDays(d, 1);
   return iso(d);
 }
 

@@ -15,8 +15,12 @@
 //   · does it break a rule the data can never break — a trade dated after
 //     its filing, a fund a quarter behind the rest of its panel, a sector
 //     column that has gone empty.
+//   · are the VALUES in the rows still the same kind of number — the counts
+//     can all be right while every total is a thousand times too large
+//     (compareUniverse and its neighbours below).
 // The second is the one that catches a bad upstream day. A quarter's rebuild
 // shifts counts by a few percent; a truncated SEC response halves them.
+import { identityFindings } from './identityAudit.js';
 
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 
@@ -64,6 +68,88 @@ export function laggingManagers(managers, { quarters = 1 } = {}) {
     }));
 }
 
+// ---- values, not counts ---------------------------------------------------
+// Each takes (current, baseline) and returns findings. Every threshold is far
+// outside what a night, a new quarter or a market can do.
+const median = (xs) => {
+  const v = xs.filter((x) => Number.isFinite(x)).sort((a, b) => a - b);
+  return v.length ? v[Math.floor(v.length / 2)] : null;
+};
+const share = (n, of) => (of ? n / of : 0);
+const names = (rows, f, n = 5) => rows.slice(0, n).map(f).join(', ');
+
+// The median may move with the market and the filers; not by a factor of three.
+export const MEDIAN_FACTOR = 3;
+function medianMoved(rule, label, now, was) {
+  const a = median(now);
+  const b = median(was);
+  if (!(a >= 0) || !(b > 0)) return [];
+  const f = a / b;
+  return f > MEDIAN_FACTOR || f < 1 / MEDIAN_FACTOR ? [{ severity: 'error', rule, message: `median ${label} went from ${b.toPrecision(4)} to ${a.toPrecision(4)} (×${f.toPrecision(3)}) — a unit or a column read wrong?` }] : [];
+}
+
+// The same accession holds the same document for ever, so its total may be
+// corrected (an amendment applied, a unit repaired) but not in bulk. A handful
+// is a repair and is said; more than half a percent of all filers is a bug.
+export const SAME_FILING_FACTOR = 1.5;
+export const MAX_SAME_FILING_SHARE = 0.005;
+export function compareTotals(rule, now, was) {
+  const before = new Map(was.map((r) => [r.cik, r]));
+  const same = now.filter((r) => before.get(r.cik)?.acc === r.acc);
+  const moved = same.filter((r) => {
+    const f = r.aum / before.get(r.cik).aum;
+    return before.get(r.cik).aum > 0 && !(f < SAME_FILING_FACTOR && f > 1 / SAME_FILING_FACTOR);
+  });
+  if (!moved.length) return [];
+  const bulk = share(moved.length, same.length) > MAX_SAME_FILING_SHARE && moved.length > 5;
+  return [{ severity: bulk ? 'error' : 'warn', rule, message: `${moved.length} of ${same.length} unchanged filings have another total than yesterday (${names([...moved].sort((a, b) => b.aum - a.aum), (r) => `${r.name || r.cik} ×${(r.aum / before.get(r.cik).aum).toPrecision(3)}`)})` }];
+}
+
+function compareUniverse(d, b) {
+  const now = Array.isArray(d.rows) ? d.rows : [];
+  const was = Array.isArray(b.rows) ? b.rows : [];
+  const out = [...medianMoved('value', 'portfolio', now.map((r) => r.aum), was.map((r) => r.aum)), ...compareTotals('value', now, was)];
+  const zero = (rows) => share(rows.filter((r) => !(r.aum > 0)).length, rows.length);
+  // a filer with an empty table is real (147 of 9,069 in December 2026)
+  if (zero(now) > 0.05 && zero(now) > 2 * zero(was)) out.push({ severity: 'error', rule: 'value', message: `${(zero(now) * 100).toFixed(1)}% of the filers have no portfolio value (was ${(zero(was) * 100).toFixed(1)}%)` });
+  return out;
+}
+
+const byCikRows = (d) => Object.entries(isObj(d?.byCik) ? d.byCik : {}).map(([cik, e]) => ({ cik, acc: e?.acc, aum: e?.aum }));
+
+// A rebuild cannot make the panel's quarter older: that is a panel whose
+// newest filings could not be read.
+function quarterWentBack(d, b) {
+  return d.quarter && b.quarter && d.quarter < b.quarter ? [{ severity: 'error', rule: 'quarter', message: `the quarter went back from ${b.quarter} to ${d.quarter}` }] : [];
+}
+
+// Every book in the roll-up must be one the page says it counted. It said 70
+// while 72 were in, two of them a quarter old, for six weeks.
+export function coverageMatches(d) {
+  const inIt = size(d.managers);
+  const said = d.coverage?.included;
+  if (!Number.isFinite(said) || !inIt || inIt === said) return [];
+  return [{ severity: inIt > said ? 'error' : 'warn', rule: 'coverage', message: `${inIt} funds are in the roll-up, the page says ${said}` }];
+}
+const offQuarter = (d) => {
+  const off = (Array.isArray(d.managers) ? d.managers : []).filter((m) => m?.reportDate && d.quarter && m.reportDate !== d.quarter);
+  return off.length ? [{ severity: 'error', rule: 'quarter', message: `${off.length} book(s) of another quarter inside ${d.quarter}: ${names(off, (m) => `${m.name || m.cik} ${m.reportDate}`)}` }] : [];
+};
+const panelChecks = (d) => [...coverageMatches(d), ...offQuarter(d)];
+
+// A few securities do return 6,000% in a year. One in fifty does not.
+export const MAX_PLAUSIBLE_1Y = 1000; // percent
+export const MAX_WILD_SHARE = 0.02;
+function wildReturns(d) {
+  const rows = Object.values(isObj(d.returns) ? d.returns : {});
+  const wild = rows.filter((r) => [r?.ret1y, r?.retYtd].some((v) => v != null && !(v >= -100 && v <= MAX_PLAUSIBLE_1Y)));
+  const impossible = rows.filter((r) => [r?.ret1y, r?.retYtd, r?.ret1d].some((v) => v != null && !(v >= -100)));
+  const out = [];
+  if (share(wild.length, rows.length) > MAX_WILD_SHARE) out.push({ severity: 'error', rule: 'value', message: `${wild.length} of ${rows.length} tickers return more than ${MAX_PLAUSIBLE_1Y}% or less than −100% in a year` });
+  else if (impossible.length) out.push({ severity: 'error', rule: 'value', message: `${impossible.length} ticker(s) lost more than all of their value` });
+  return out;
+}
+
 // Every file the builds commit, with the counts worth watching and the floor
 // below which the file is broken rather than merely small.
 //
@@ -86,6 +172,8 @@ export const DATASETS = [
     require: ['updatedAt', 'managers', 'mostHeld'],
     metrics: (d) => ({ managers: size(d.managers), mostHeld: size(d.mostHeld), updates: size(d.updates) }),
     floors: { managers: 20, mostHeld: 10 },
+    checks: panelChecks,
+    compare: quarterWentBack,
   },
   {
     key: 'consensus-pro',
@@ -99,7 +187,8 @@ export const DATASETS = [
       newPositions: size(d.newPositions),
     }),
     floors: { managers: 20, mostHeld: 10 },
-    checks: (d) => laggingManagers(d.managers),
+    checks: (d) => [...laggingManagers(d.managers), ...panelChecks(d)],
+    compare: quarterWentBack,
   },
   {
     key: 'guru-stocks',
@@ -122,8 +211,11 @@ export const DATASETS = [
     // (ordinary shares × the price of an ADS made TSMC $11.8 trillion)
     checks: (d) => {
       const bad = (Array.isArray(d.stocks) ? d.stocks : []).filter((s) => s?.marketCap > MAX_PLAUSIBLE_CAP);
-      return bad.length ? [{ severity: 'warn', rule: 'cap', message: `${bad.length} market cap(s) above $${MAX_PLAUSIBLE_CAP / 1e12} trillion (${bad.slice(0, 8).map((s) => `${s.ticker} $${(s.marketCap / 1e12).toFixed(1)}T`).join(', ')})` }] : [];
+      const over = (Array.isArray(d.stocks) ? d.stocks : []).filter((s) => s?.holderCount > size(d.managers) || !(s?.totalValue >= 0) || s?.maxWeight > 100.5);
+      const broken = over.length ? [{ severity: 'error', rule: 'value', message: `${over.length} row(s) no panel can produce — more holders than funds, a negative value or a weight above 100% (${names(over, (s) => s.ticker || s.cusip)})` }] : [];
+      return [...panelChecks(d), ...broken, ...(bad.length ? [{ severity: 'warn', rule: 'cap', message: `${bad.length} market cap(s) above $${MAX_PLAUSIBLE_CAP / 1e12} trillion (${bad.slice(0, 8).map((s) => `${s.ticker} $${(s.marketCap / 1e12).toFixed(1)}T`).join(', ')})` }] : [])];
     },
+    compare: (d, b) => [...quarterWentBack(d, b), ...medianMoved('value', 'stock total', (d.stocks || []).map((s) => s?.totalValue), (b.stocks || []).map((s) => s?.totalValue))],
   },
   {
     key: 'guru-history',
@@ -131,6 +223,8 @@ export const DATASETS = [
     require: ['gurus'],
     metrics: (d) => ({ gurus: size(d.gurus) }),
     floors: { gurus: 20 },
+    shrink: ['gurus'],
+    checks: identityFindings,
   },
   {
     key: 'guru-activity',
@@ -209,6 +303,13 @@ export const DATASETS = [
     require: ['updatedAt', 'rows'],
     metrics: (d) => ({ rows: size(d.rows) }),
     floors: { rows: 3000 },
+    shrink: ['rows'],
+    checks: (d) => {
+      const rows = Array.isArray(d.rows) ? d.rows : [];
+      const twice = rows.length - new Set(rows.map((r) => r?.cik)).size;
+      return twice ? [{ severity: 'error', rule: 'duplicate', message: `${twice} filer(s) listed twice` }] : [];
+    },
+    compare: compareUniverse,
   },
   {
     key: 'latest-holdings',
@@ -219,6 +320,8 @@ export const DATASETS = [
     require: ['updatedAt', 'byCik'],
     metrics: (d) => ({ filers: size(d.byCik), withRows: count(d.byCik, (e) => Array.isArray(e?.top) && e.top.length > 0) }),
     floors: { filers: 3000 },
+    shrink: ['filers', 'withRows'],
+    compare: (d, b) => [...medianMoved('value', 'portfolio', byCikRows(d).map((r) => r.aum), byCikRows(b).map((r) => r.aum)), ...compareTotals('value', byCikRows(d), byCikRows(b))],
   },
   {
     key: 'stocks',
@@ -233,14 +336,16 @@ export const DATASETS = [
     require: ['updatedAt', 'returns'],
     metrics: (d) => ({ tickers: size(d.returns) }),
     floors: { tickers: 100 },
+    shrink: ['tickers'],
     // A stock does not quadruple in a day; a series with a share split in
     // it does (Accuray, +3,372.73% on the day of its 1-for-40). The price
     // store withholds such a series (priceStore.js), so a row like this is
     // a break it did not catch.
     checks: (d) => {
       const bad = Object.entries(isObj(d.returns) ? d.returns : {}).filter(([, r]) => Math.abs(r?.ret1d) > MAX_PLAUSIBLE_1D);
-      return bad.length ? [{ severity: 'warn', rule: 'split', message: `${bad.length} ticker(s) with a one-day move over ${MAX_PLAUSIBLE_1D}% — a share split inside the series? (${bad.slice(0, 8).map(([t, r]) => `${t} ${r.ret1d}%`).join(', ')})` }] : [];
+      return [...wildReturns(d), ...(bad.length ? [{ severity: 'warn', rule: 'split', message: `${bad.length} ticker(s) with a one-day move over ${MAX_PLAUSIBLE_1D}% — a share split inside the series? (${bad.slice(0, 8).map(([t, r]) => `${t} ${r.ret1d}%`).join(', ')})` }] : [])];
     },
+    compare: (d, b) => medianMoved('value', '|1-year return|', Object.values(d.returns || {}).map((r) => (r?.ret1y == null ? NaN : Math.abs(r.ret1y))), Object.values(b.returns || {}).map((r) => (r?.ret1y == null ? NaN : Math.abs(r.ret1y)))),
   },
   {
     // the nightly price cache's summary (the series themselves are one file
@@ -268,6 +373,7 @@ export const DATASETS = [
     require: ['updatedAt', 'byTicker'],
     metrics: (d) => ({ tickers: size(d.byTicker) }),
     floors: { tickers: 1000 },
+    shrink: ['tickers'],
   },
   {
     key: 'security-master',
@@ -276,6 +382,7 @@ export const DATASETS = [
     require: ['byCusip'],
     metrics: (d) => ({ resolved: size(d.byCusip), unresolved: size(d.unresolved) }),
     floors: { resolved: 3000 },
+    shrink: ['resolved'],
   },
   {
     key: 'related',
@@ -290,6 +397,61 @@ export const DATASETS = [
     require: ['bySlug', 'byCik'],
     metrics: (d) => ({ bySlug: size(d.bySlug), byCik: size(d.byCik) }),
     floors: { bySlug: 3000, byCik: 3000 },
+    shrink: ['bySlug', 'byCik'],
+  },
+  // what the pages say about the site's own accuracy (scripts/build-accuracy.mjs);
+  // a fund that does not match has its own alarm in the workflow
+  {
+    key: 'data-accuracy',
+    path: 'client/public/data-accuracy.json',
+    optional: true,
+    require: ['updatedAt', 'universe', 'gurus'],
+    metrics: (d) => ({ funds: size(d.gurus?.byCik), checked: d.gurus?.checked, lines: d.gurus?.lines, compared: d.universe?.compared }),
+    floors: { funds: 20, compared: 3000 },
+    drift: false,
+    checks: (d) => (d.gurus?.ok < d.gurus?.checked ? [{ severity: 'warn', rule: 'accuracy', message: `${d.gurus.checked - d.gurus.ok} tracked fund(s) differ from their SEC filing` }] : []),
+  },
+  {
+    key: 'guru-cards',
+    path: 'client/public/guru-cards.json',
+    require: ['updatedAt', 'rows'],
+    metrics: (d) => ({ cards: size(d.rows) }),
+    floors: { cards: 20 },
+    shrink: ['cards'],
+  },
+  {
+    key: 'guru-performance',
+    path: 'api/_data/guru-performance.json',
+    require: ['updatedAt', 'byCik'],
+    metrics: (d) => ({ funds: size(d.byCik) }),
+    floors: { funds: 20 },
+    shrink: ['funds'],
+  },
+  {
+    key: 'fundamentals',
+    path: 'api/_data/fundamentals.json',
+    optional: true,
+    require: ['updatedAt', 'byTicker'],
+    metrics: (d) => ({ tickers: size(d.byTicker) }),
+    floors: { tickers: 1000 },
+    shrink: ['tickers'],
+  },
+  {
+    key: 'company-names',
+    path: 'api/_data/company-names.json',
+    optional: true,
+    require: ['names'],
+    metrics: (d) => ({ names: size(d.names) }),
+    floors: { names: 3000 },
+    shrink: ['names'],
+  },
+  {
+    key: 'fpi',
+    path: 'api/_data/fpi.json',
+    require: ['updatedAt', 'rates', 'issuers'],
+    metrics: (d) => ({ rates: size(d.rates), issuers: size(d.issuers), domestic: size(d.domestic) }),
+    floors: { rates: 15, issuers: 100 },
+    shrink: ['rates', 'issuers'],
   },
   // The feed is a rolling window over filings as they land, and 13F filings
   // bunch around the 45-day deadline: 81 rows in the week after one, close to
@@ -305,6 +467,10 @@ export const DATASETS = [
 
 export const WARN_DRIFT = 0.3;
 export const ERROR_DRIFT = 0.6;
+// The registers — every filer, every slug, every split — only grow, or lose a
+// few rows a night. A fifth of one gone is a crawl that did not finish, and it
+// used to pass with a warning until 60% was gone (`shrink` in a dataset).
+export const SHRINK_ERROR = 0.2;
 
 // Below this, a baseline is too small for a percentage to mean anything: two
 // rows becoming three is a 50% jump and tells you nothing.
@@ -408,7 +574,7 @@ export function auditDataset({ spec, current, baseline = null, allowDrift = fals
   }
 
   for (const [name, value] of Object.entries(metrics)) {
-    const v = driftVerdict(value, before[name]);
+    const v = driftVerdict(value, before[name], (spec.shrink || []).includes(name) ? { warn: Math.min(SHRINK_ERROR, WARN_DRIFT), error: SHRINK_ERROR } : {});
     if (!v) continue;
     // An override exists because a real change — the guru bench going from 20
     // names to 99 — looks exactly like a bad day to this rule, and a gate with
@@ -420,6 +586,17 @@ export function auditDataset({ spec, current, baseline = null, allowDrift = fals
       baseline: before[name],
       change: v.change,
     });
+  }
+
+  if (typeof spec.compare === 'function') {
+    try {
+      for (const f of spec.compare(current, baseline) || []) {
+        const waved = allowDrift && f.severity === 'error';
+        add(waved ? 'warn' : f.severity || 'warn', f.rule || 'compare', `${f.message}${waved ? ' (drift override on)' : ''}`);
+      }
+    } catch (e) {
+      add('error', 'compare', `the comparison with the live version failed to run: ${e.message}`);
+    }
   }
 
   return { key: spec.key, path: spec.path, metrics, findings };

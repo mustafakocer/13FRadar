@@ -12,7 +12,8 @@ test('13F deadlines: 45 days after quarter end, weekends roll forward', () => {
   assert.equal(deadlineFor('2026-03-31'), '2026-05-15');
   assert.equal(deadlineFor('2026-06-30'), '2026-08-14');
   assert.equal(deadlineFor('2026-09-30'), '2026-11-16', 'Nov 14 2026 is a Saturday');
-  assert.equal(deadlineFor('2025-12-31'), '2026-02-16', 'Feb 14 2026 is a Saturday');
+  assert.equal(deadlineFor('2025-12-31'), '2026-02-17', 'Feb 14 2026 is a Saturday and the Monday is Presidents\' Day');
+  assert.equal(deadlineFor('2026-12-31'), '2027-02-16', 'Feb 14 2027 is a Sunday, the 15th Presidents\' Day');
   const now = new Date('2026-09-11T00:00:00Z');
   assert.equal(currentPeriod(now).quarterEnd, '2026-06-30');
   assert.equal(nextDeadline(now).deadline, '2026-11-16');

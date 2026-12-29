@@ -15,6 +15,9 @@ on:
 env:
   SITE: ${{ vars.SITE_URL || 'https://www.fundocap.co' }}
 
+permissions:
+  contents: read
+
 jobs:
   probe:
     runs-on: ubuntu-latest

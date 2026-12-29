@@ -433,7 +433,7 @@ export default function Compare() {
       {mode === 'managers' && books && (
         <>
           <div className="cmp-strip mt16" data-compare="strip">
-            <Metric label={t('compare.overlap')} tip="compare.overlapTip" value={fmtPct(books.jaccard, { sign: false, digits: 0 })} ab={`${books.common.length} / ${books.countA + books.countB - books.common.length}`} />
+            <Metric label={t('compare.overlap')} tip="compare.overlapTip" value={fmtPct(books.jaccard, { sign: false, digits: 0 })} ab={`${books.common.length} / ${books.union}`} />
             <Metric label={t('compare.weightedOverlap')} tip="compare.weightedOverlapTip" value={fmtPct(books.weightedOverlap, { sign: false, digits: 0 })} />
             <Metric label={t('compare.size')} value={ab(fmtMoney(books.sizeA), fmtMoney(books.sizeB))} />
             <Metric label={t('compare.positions')} value={ab(fmtNum(books.countA), fmtNum(books.countB))} />

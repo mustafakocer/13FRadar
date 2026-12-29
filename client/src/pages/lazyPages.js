@@ -19,6 +19,7 @@ export const LAZY_PAGES = {
   ContentPage: { load: () => import('./ContentPage.jsx'), match: /^\/(?:(guides|rehber|compare|karsilastir)\/[a-z0-9-]+|privacy|terms|gizlilik|kullanim-sartlari)$/ },
   ReportPage: { load: () => import('./ReportPage.jsx'), match: /^\/reports(\/|$)/ },
   Calendar: { load: () => import('./Calendar.jsx'), match: /^\/calendar$/ },
+  Accuracy: { load: () => import('./Accuracy.jsx'), match: /^\/accuracy$/ },
   Filings: { load: () => import('./Filings.jsx'), match: /^\/filings$/ },
   Emerging: { load: () => import('./Emerging.jsx'), match: /^\/emerging-managers$/ },
   Congress: { load: () => import('./Congress.jsx'), match: /^\/congress$/ },

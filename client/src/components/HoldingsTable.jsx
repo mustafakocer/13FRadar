@@ -16,6 +16,7 @@ import Paywall from './Paywall.jsx';
 import ProGate from './ProGate.jsx';
 import Ico from './Ico.jsx';
 import { Download } from 'lucide-react';
+import { keyOf } from '../lib/portfolioChanges.js';
 import { timeHeldLabel } from '../lib/timeHeld.js';
 import { heldBeforeListing } from '../lib/newListings.js';
 import { useListedOn } from '../hooks/useListedOn.js';
@@ -26,8 +27,8 @@ const COLS = [
   { key: 'ticker', tKey: 'table.symbol', left: true },
   { key: 'issuer', tKey: 'table.company', left: true },
   { key: 'value', tKey: 'table.value' },
-  { key: 'weight', tKey: 'table.weight' },
-  { key: 'delta', tKey: 'table.delta' },
+  { key: 'weight', tKey: 'table.weight', tip: 'tips.weight' },
+  { key: 'delta', tKey: 'table.delta', tip: 'tips.delta' },
   { key: 'shares', tKey: 'table.shares' },
   { key: 'ret1y', tKey: 'table.ret1y' },
   { key: 'retYtd', tKey: 'table.retYtd' },
@@ -35,10 +36,10 @@ const COLS = [
 ];
 
 // Expanded row: weight history across recent quarters for one CUSIP.
-function HistoryPanel({ cik, cusip, t }) {
+function HistoryPanel({ cik, cusip, type, t }) {
   const { data, isLoading, error } = useQuery({
-    queryKey: ['poshist', cik, cusip],
-    queryFn: () => api.positionHistory(cik, cusip),
+    queryKey: ['poshist', cik, cusip, type],
+    queryFn: () => api.positionHistory(cik, cusip, type),
     staleTime: 6 * 60 * 60 * 1000,
     retry: false,
   });
@@ -90,25 +91,31 @@ export default function HoldingsTable({ positions, prevPositions, returns, cik, 
   const [exporting, setExporting] = useState(false);
   const [expanded, setExpanded] = useState(null);
 
-  const maxWeight = positions[0]?.weight || 1;
+  const maxWeight = Math.max(0, ...positions.map((p) => p.weight)) || 1;
   const hasPrev = !!prevPositions?.length;
 
   const rows = useMemo(() => {
-    const prevMap = new Map(
-      (prevPositions || []).map((p) => [`${p.cusip}|${p.putCall}`, p])
-    );
+    // by security, not by CUSIP: Exxon's number changed in 2026 Q3 and every
+    // holder's line read as a new position. The previous counts arrive in this
+    // quarter's shares (api/holdings light), so a split is not a purchase.
+    const prevShares = new Map();
+    const cusipKey = (p) => keyOf({ cusip: p.cusip, putCall: p.putCall });
+    for (const p of prevPositions || []) for (const k of new Set([keyOf(p), cusipKey(p)])) prevShares.set(k, (prevShares.get(k) || 0) + (p.shares || 0));
     const ranked = positions.map((p, i) => {
-      const prev = prevMap.get(`${p.cusip}|${p.putCall}`);
+      const prev = prevShares.get(keyOf(p)) ?? prevShares.get(cusipKey(p));
       return {
         ...p,
         rank: i + 1,
-        delta: hasPrev ? p.weight - (prev?.weight || 0) : null,
+        // what the manager did: the change in shares. The change in weight this
+        // column showed moves with every price in the book.
+        delta: prev > 0 ? ((p.shares - prev) / prev) * 100 : null,
         isNew: hasPrev && !prev,
         preIpo: hasPrev && !prev && !p.putCall && heldBeforeListing(p, reportDate, listedOn),
-        ret1y: returns?.[p.ticker]?.ret1y ?? null,
-        retYtd: returns?.[p.ticker]?.retYtd ?? null,
-        held: timeHeld ? (timeHeld[p.cusip]?.quarters ?? 0) : null,
-        heldFrom: timeHeld?.[p.cusip]?.dataFrom || null,
+        // the stock's return and holding time are not the option's
+        ret1y: p.putCall ? null : (returns?.[p.ticker]?.ret1y ?? null),
+        retYtd: p.putCall ? null : (returns?.[p.ticker]?.retYtd ?? null),
+        held: timeHeld && !p.putCall ? (timeHeld[p.cusip]?.quarters ?? 0) : null,
+        heldFrom: p.putCall ? null : timeHeld?.[p.cusip]?.dataFrom || null,
         avgBuy: cost && !p.putCall ? (cost[p.cusip]?.avgBuy ?? null) : null,
         gainPct: cost && !p.putCall ? (cost[p.cusip]?.gainPct ?? null) : null,
         openedBeforeData: Boolean(cost?.[p.cusip]?.openedBeforeData),
@@ -171,6 +178,7 @@ export default function HoldingsTable({ positions, prevPositions, returns, cik, 
           className="search-input sm"
           style={{ maxWidth: 280 }}
           placeholder={t('table.filter')}
+          aria-label={t('table.filter')}
           value={filter}
           onChange={(e) => setFilter(e.target.value)}
         />
@@ -192,9 +200,17 @@ export default function HoldingsTable({ positions, prevPositions, returns, cik, 
           <thead>
             <tr>
               {cols.map((c) => (
-                <th key={c.key} className={c.left ? 'l' : ''} data-col={c.key} onClick={() => onSort(c.key)} title={c.key === 'sinceReport' ? sinceTitle : c.tip ? t(c.tip) : undefined}>
-                  {t(c.tKey)}
-                  {sort.key === c.key ? (sort.dir === -1 ? ' ↓' : ' ↑') : ''}
+                <th
+                  key={c.key}
+                  className={c.left ? 'l' : ''}
+                  data-col={c.key}
+                  aria-sort={sort.key === c.key ? (sort.dir === -1 ? 'descending' : 'ascending') : undefined}
+                  title={c.key === 'sinceReport' ? sinceTitle : c.tip ? t(c.tip) : undefined}
+                >
+                  <button type="button" className="th-sort" onClick={() => onSort(c.key)}>
+                    {t(c.tKey)}
+                    {sort.key === c.key ? (sort.dir === -1 ? ' ↓' : ' ↑') : ''}
+                  </button>
                 </th>
               ))}
             </tr>
@@ -281,7 +297,7 @@ export default function HoldingsTable({ positions, prevPositions, returns, cik, 
                       ) : p.isNew ? (
                         <span className="badge type">{t('manager.newBadge')}</span>
                       ) : (
-                        fmtPct(p.delta, { digits: 2 })
+                        p.delta === 0 ? <span className="muted">{t('table.unchanged')}</span> : fmtPct(p.delta, { digits: 1 })
                       )}
                     </td>
                   )}
@@ -319,7 +335,7 @@ export default function HoldingsTable({ positions, prevPositions, returns, cik, 
                 cik && expanded === rowKey ? (
                   <tr key={`${rowKey}-hist`}>
                     <td colSpan={cols.length} className="l" style={{ background: 'var(--surface-alt)' }}>
-                      <HistoryPanel cik={cik} cusip={p.cusip} t={t} />
+                      <HistoryPanel cik={cik} cusip={p.cusip} type={p.putCall ? p.putCall.toLowerCase() : ''} t={t} />
                     </td>
                   </tr>
                 ) : null,

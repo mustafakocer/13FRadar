@@ -105,6 +105,7 @@ function sections(lang, full) {
   L.push(link(lang, '/congress', t ? 'Kongre hisse işlemleri' : 'Congress stock trades', t ? 'ABD senatör ve temsilcilerinin STOCK Act bildirimleri' : 'STOCK Act disclosures by US senators and representatives'));
   L.push('');
   H('Calendar', 'Takvim');
+  L.push(link(lang, '/accuracy', t ? 'Veri doğruluğu' : 'Data accuracy', t ? 'pozisyonların SEC bildirimleriyle karşılaştırması ve tutmayanlar' : 'positions checked against the SEC filings, and what did not match'));
   L.push(link(lang, '/calendar', t ? '13F bildirim takvimi' : '13F filing calendar', t ? 'son tarihler, kim bildirdi, son 7 günün bildirimleri' : 'deadlines, who has filed, filings in the last 7 days'));
   for (const id of reports.slice(0, 4)) L.push(link(lang, `/reports/${id}`, t ? `Çeyrek raporu ${id.toUpperCase()}` : `Quarterly report ${id.toUpperCase()}`));
   L.push('');

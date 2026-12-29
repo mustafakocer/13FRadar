@@ -300,6 +300,10 @@ async function loadCalendar() {
   const r = await invoke(calendarHandler, {});
   return r.status === 200 ? [[['calendar'], r.body]] : [];
 }
+async function loadAccuracy() {
+  const a = json('../../../client/public/data-accuracy.json');
+  return a ? [[['data-accuracy'], a]] : [];
+}
 async function loadEmerging() {
   const r = await invoke(emergingHandler, {});
   return r.status === 200 ? [[['emerging'], r.body]] : [];
@@ -406,6 +410,7 @@ export const ROUTES = [
   { kind: 'insider-signal', re: /^\/insiders\/(cluster|csuite|penny)$/, load: loadTeaserOnly, cache: 'hour' },
   { kind: 'reports', re: /^\/reports(?:\/(\d{4}-q[1-4]))?$/, params: (m) => ({ id: m[1] || null }), load: loadReports, cache: 'day' },
   { kind: 'calendar', re: /^\/calendar$/, load: loadCalendar, cache: () => (inFilingSeason() ? 'hour' : 'day') },
+  { kind: 'accuracy', re: /^\/accuracy$/, load: loadAccuracy, cache: 'day' },
   { kind: 'filings', re: /^\/filings$/, load: loadFilings, cache: 'hour' },
   { kind: 'stock-screen', re: /^\/screen\/stocks$/, load: loadStockScreen, cache: 'hour' },
   { kind: 'emerging', re: /^\/emerging-managers$/, load: loadEmerging, cache: 'day' },

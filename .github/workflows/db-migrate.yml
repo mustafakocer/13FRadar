@@ -17,7 +17,9 @@ on:
         description: 'Which migration to apply'
         type: choice
         required: true
-        default: 'all'
+        # the newest one, never "all": 0006 resets every reader's consent and
+        # digest marks each time it runs
+        default: '0008_stripe_event_order'
         options:
           - all
           - 0001_rls

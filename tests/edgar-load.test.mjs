@@ -54,9 +54,12 @@ test('the disk cache stores a document once and reports its hit ratio', async ()
 
 const filing = (reportDate, acc, amendments = []) => ({ reportDate, acc, filingDate: reportDate, amendments: amendments.map((a) => ({ acc: a })) });
 
+// a stored row with every figure the pages read
+const row = (reportDate, acc, extra = {}) => ({ reportDate, acc, putCallValue: 0, putValue: 0, addCount: 1, reduceCount: 0, ...extra });
+
 test('the plan: reuse on an unchanged fingerprint, incremental on a new document, full for an old-format entry', () => {
   const filings = [filing('2026-03-31', 'A1'), filing('2026-06-30', 'A2')];
-  const stored = { fp: fingerprint(filings), quarters: [{ reportDate: '2026-03-31', acc: 'A1' }, { reportDate: '2026-06-30', acc: 'A2' }] };
+  const stored = { fp: fingerprint(filings), quarters: [row('2026-03-31', 'A1'), row('2026-06-30', 'A2')] };
   assert.equal(planRebuild(stored, filings).mode, 'reuse');
   // a new quarter lands
   const next = [...filings, filing('2026-09-30', 'A3')];
@@ -69,8 +72,10 @@ test('the plan: reuse on an unchanged fingerprint, incremental on a new document
   const amended = [filing('2026-03-31', 'A1', ['A1x']), filing('2026-06-30', 'A2')];
   const q = planRebuild(stored, amended);
   assert.equal(q.mode, 'incremental');
-  assert.deepEqual(q.fetch.map((f) => f.acc), ['A1'], 'the amended period; nothing before it in the window');
-  assert.deepEqual(q.keep, ['2026-06-30']);
+  // the quarter after it was measured against the old book: computed again too
+  assert.deepEqual(q.fetch.map((f) => f.acc), ['A1', 'A2']);
+  assert.deepEqual([...q.recompute], ['2026-03-31', '2026-06-30']);
+  assert.deepEqual(q.keep, []);
   // the window rolled and dropped the oldest quarter: nothing to read
   assert.equal(planRebuild({ ...stored, quarters: [...stored.quarters] }, filings.slice(1)).mode, 'reuse');
   // a stored entry from the old snapshot logic is read in full
@@ -142,5 +147,14 @@ test('dry run reports the plan; an incremental walk merges onto the stored quart
     assert.equal(inc.positions[c].heldQuarters, ref.positions[c].heldQuarters, `${c} held`);
   }
   assert.match(r.stdout, /EDGAR: 0 requests/, 'fixtures: nothing fetched');
+  // step 5: an entry carried over by a failed night still owes a full read
+  const file = JSON.parse(fs.readFileSync(out, 'utf8'));
+  file.gurus[cik].reread = true;
+  fs.writeFileSync(out, JSON.stringify(file));
+  r = run();
+  assert.match(r.stdout, /full, 2 of 2 quarters read/);
+  assert.equal(JSON.parse(fs.readFileSync(out, 'utf8')).gurus[cik].reread, undefined, 'and owes nothing after it');
+  r = run();
+  assert.match(r.stdout, /reusing 2 quarters/);
   fs.rmSync(tmp, { recursive: true, force: true });
 });

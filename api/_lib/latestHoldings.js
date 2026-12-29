@@ -11,6 +11,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { cashLikeWeight } from './cashLike.js';
+import { optionNotional, weightBase, weightOf } from './bookWeights.js';
 
 const require = createRequire(import.meta.url);
 let table;
@@ -38,6 +39,9 @@ export function latestHoldings(cik, acc) {
   if (!t) return null;
   const e = t.byCik[String(cik).replace(/\D/g, '').padStart(10, '0')];
   if (!e || e.acc !== acc || !Array.isArray(e.top)) return null;
+  // weighed on read: an entry is rewritten only when its filer files again,
+  // so a stored weight can be on an older definition (bookWeights.js)
+  const base = weightBase(e.aum, e.putCallValue ?? optionNotional(e.top));
   return {
     aum: e.aum,
     ...(e.putCallValue != null ? { putCallValue: e.putCallValue } : {}),
@@ -55,7 +59,7 @@ export function latestHoldings(cik, acc) {
       value: p.value,
       shares: p.shares,
       ...(p.prn ? { prn: true } : {}),
-      weight: p.weight,
+      weight: weightOf(p.value, base),
     })),
     source: 'snapshot',
   };
@@ -78,7 +82,7 @@ export function snapshotEntry({ acc, filed, reportDate = null, aum, positions, a
     ...(unitFix && typeof unitFix === 'object' ? { unitFix } : {}),
     aum: Math.round(aum),
     // the option lines' notional inside aum (the underlying shares' value)
-    putCallValue: Math.round(positions.reduce((s, p) => s + (p.putCall ? p.value || 0 : 0), 0)),
+    putCallValue: Math.round(optionNotional(positions)),
     ...(cashLike != null ? { cashLike } : {}),
     ...(cashLikePrev ? { cashLikePrev } : {}),
     count: positions.length,

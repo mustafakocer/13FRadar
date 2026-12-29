@@ -45,12 +45,18 @@ export function changesFromHistory(g, reportDate) {
   const q = b.quarter;
   // the full filing's own counts where the stored book is a subset
   const partial = q.count > b.current.length;
+  // of a partial book the lists are its largest lines; a count the build did
+  // not keep is unknown (null), never the length of the list — Renaissance's
+  // page said "31 added" of a book where hundreds were
+  const whole = (k, v) => (partial ? { [k]: Number.isFinite(v) ? v : null } : {});
   return {
     ...ch,
     counts: {
       ...ch.counts,
-      ...(partial && q.newCount != null ? { new: q.newCount } : {}),
-      ...(partial && q.exitCount != null ? { exited: q.exitCount } : {}),
+      ...whole('new', q.newCount),
+      ...whole('added', q.addCount),
+      ...whole('reduced', q.reduceCount),
+      ...whole('exited', q.exitCount),
     },
     reportDate,
     prevReportDate: b.prevReportDate,

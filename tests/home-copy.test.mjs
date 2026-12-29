@@ -57,6 +57,7 @@ test('the investor cards render on the server: who, firm, last year, portfolio, 
   assert.match(plain, /Berkshire Hathaway/);
   assert.match(plain, /\$[\d.]+[BMT] portföy/);
   assert.match(plain, /\d+ hisse daha/);
-  assert.match(plain, /son 1 yıl/);
+  // the return names its window: from which day to which
+  assert.match(html, /data-y1-range[^>]*>[^<]*\d{4}[^<]*</);
   assert.match(html, /data-home-faq/);
 });

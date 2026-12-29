@@ -12,6 +12,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { root } from './helpers.mjs';
 import { inferSplits, mergeSplitTables, rowResidual, splitRatio, SOURCE } from '../api/_lib/inferredSplits.js';
+import { closeOn } from '../api/_lib/valueUnits.js';
 import { loadSplits, splitAdjustPrev, splitFactor } from '../api/_lib/splitAdjust.js';
 import { reconcileSplits, splitAdjust } from '../api/_lib/history.js';
 import { netActivity } from '../api/_lib/netActivity.js';
@@ -63,7 +64,7 @@ test('a split between two reports: confirmed by the later quarter, dated the day
   const closeOf = (t, d) => (d <= Q2 ? 100 : 150);
   const h = hist({ X: [at(Q2, 100, 300), at(Q3, 300, 150)] }, { X: [at(Q2, 40, 300), at(Q3, 90, 150)] });
   const { byTicker } = inferSplits(h, { closeOf });
-  assert.deepEqual(byTicker, { X: [{ date: '2026-07-01', ratio: 3, source: SOURCE, evidence: { from: Q2, until: Q3, holders: 2, residual: 3 } }] });
+  assert.deepEqual(byTicker, { X: [{ date: '2026-07-01', ratio: 3, source: SOURCE, evidence: { from: Q2, until: Q3, holders: 2, residual: 3, filed: 300 } }] });
 });
 
 test('a reverse split is read the same way', () => {
@@ -75,7 +76,7 @@ test('a reverse split is read the same way', () => {
 
 test('the newest quarter, not confirmed yet: two holders that agree, or one exactly on the ratio', () => {
   const two = inferSplits(hist({ X: [at(Q3, 100, 300)] }, { X: [at(Q3, 7, 299)] }), { closeOf: flat(100) });
-  assert.deepEqual(two.byTicker.X[0].evidence, { from: Q3, until: null, holders: 2, residual: 3 });
+  assert.deepEqual(two.byTicker.X[0].evidence, { from: Q3, until: null, holders: 2, residual: 3, filed: 300 });
   assert.equal(two.byTicker.X[0].date, '2026-10-01');
   const one = inferSplits(hist({ X: [at(Q3, 100, 300)] }), { closeOf: flat(100) });
   assert.equal(one.byTicker.X[0].ratio, 3);
@@ -223,4 +224,39 @@ test('the real history: what the rules infer today is exactly what the committed
     const known = (table[t] || []).some((x) => x.date > s.evidence.from && Math.abs(x.ratio - s.ratio) < 1e-6);
     assert.ok(keys(byTicker).includes(k) || known || !holdersOf(t, s.evidence.from).length, `${k}: in the file, but no longer inferred and not in the table`);
   }
+});
+
+test('an unconfirmed split survives the first report of the next quarter, and goes when it is contradicted', () => {
+  const Q4 = '2026-12-31';
+  const fund = (last, rows) => ({ quarters: [Q2, Q3, Q4].filter((d) => d <= last).map((reportDate) => ({ reportDate })), positions: { C: { ticker: rows.t || 'X', series: rows.map(([d, sh, v]) => [d, sh, v]) } } });
+  const early = (h) => ({ gurus: { ...h.gurus, new: Object.assign(fund(Q4, [at(Q4, 5, 40)]), { positions: { K: { ticker: 'KO', series: [at(Q4, 5, 40)] } } }) } });
+  const closeOf = (t) => (t === 'KO' ? 40 : 100);
+  const before = { gurus: { a: fund(Q3, [at(Q3, 10, 800)]), b: fund(Q3, [at(Q3, 20, 800)]), c: fund(Q3, [at(Q3, 20, 800)]) } };
+  const first = inferSplits(before, { closeOf }).byTicker;
+  assert.equal(first.X[0].ratio, 8);
+  assert.equal(first.X[0].evidence.filed, 800);
+  // the first of four funds files Q4: the other three still say 8-for-1
+  assert.equal(inferSplits(early(before), { closeOf }).byTicker.X[0].ratio, 8);
+  // everybody has moved on and sold it: last night's answer stands on its evidence
+  const gone = { gurus: { a: fund(Q4, [at(Q4, 1, 1)]) } };
+  gone.gurus.a.positions = { K: { ticker: 'KO', series: [at(Q4, 5, 40)] } };
+  assert.deepEqual(inferSplits(gone, { closeOf }).byTicker, {});
+  assert.deepEqual(inferSplits(gone, { closeOf, previous: first }).byTicker, first);
+  // the archive changed its mind, or the table learnt the split: it goes
+  assert.deepEqual(inferSplits(gone, { closeOf: (t) => (t === 'KO' ? 40 : 800), previous: first }).byTicker, {});
+  assert.deepEqual(inferSplits(gone, { closeOf, previous: first, table: { X: [{ date: '2026-10-20', ratio: 8 }] } }).byTicker, {});
+  // the quarter itself says otherwise now
+  const denied = { gurus: { a: fund(Q3, [at(Q3, 10, 100)]), b: fund(Q3, [at(Q3, 10, 100)]) } };
+  assert.deepEqual(inferSplits(denied, { closeOf, previous: first }).byTicker, {});
+});
+
+test('real data: one fund reporting the next quarter drops none of the splits read so far', () => {
+  const history = JSON.parse(fs.readFileSync(path.join(root, 'api', '_data', 'guru-history.json'), 'utf8'));
+  const run = (h) => inferSplits(h, { table: loadSplits({ inferred: false }), closeOf: closeOn }).byTicker;
+  const now = run(history);
+  const next = { ...history.gurus['0001067983'] };
+  next.quarters = [...next.quarters, { reportDate: '2027-12-31' }];
+  const quarter = history.gurus['0001067983'].quarters.at(-1).reportDate;
+  next.quarters.at(-1).reportDate = new Date(Date.parse(quarter) + 92 * 86400000).toISOString().slice(0, 10);
+  assert.deepEqual(Object.keys(run({ gurus: { ...history.gurus, '0001067983': next } })), Object.keys(now));
 });

@@ -13,6 +13,7 @@
 //
 // Pure: no network, no files.
 import { turnover } from './turnover.js';
+import { setWeights, weightBase, weightOf } from './bookWeights.js';
 
 // The registry's predecessor of a filer, or null.
 //   gurus: api/_lib/gurus.js GURUS
@@ -30,7 +31,8 @@ export function mergeBooks(a, b) {
     by.set(k, q ? { ...q, shares: (q.shares || 0) + (p.shares || 0), value: (q.value || 0) + (p.value || 0) } : { ...p });
   }
   const aum = (a.aum || 0) + (b.aum || 0);
-  const positions = [...by.values()].sort((x, y) => (y.value || 0) - (x.value || 0)).map((p) => ({ ...p, weight: aum ? (p.value / aum) * 100 : 0 }));
+  const positions = [...by.values()].sort((x, y) => (y.value || 0) - (x.value || 0)).map((p) => ({ ...p }));
+  setWeights(positions, aum);
   return { ...a, aum, positions };
 }
 
@@ -71,12 +73,15 @@ export function mergeSuccessor(pred, own) {
       filed: a.filed > b.filed ? a.filed : b.filed,
       alsoAcc: (main === a ? b : a).acc,
       aum: (a.aum || 0) + (b.aum || 0),
-      putCallValue: (a.putCallValue || 0) + (b.putCallValue || 0),
+      // unknown on either side stays unknown: a zero would claim no options
+      putCallValue: Number.isFinite(a.putCallValue) && Number.isFinite(b.putCallValue) ? a.putCallValue + b.putCallValue : undefined,
+      putValue: Number.isFinite(a.putValue) && Number.isFinite(b.putValue) ? a.putValue + b.putValue : undefined,
       optionLines: (a.optionLines || 0) + (b.optionLines || 0),
       source: 'both',
     };
   });
-  const aumOf = new Map(quarters.map((q) => [q.reportDate, q.aum]));
+  // the shares' value where the quarter says what its options were
+  const aumOf = new Map(quarters.map((q) => [q.reportDate, weightBase(q.aum, q.putCallValue)]));
   const idOf = (cusip) => positions[cusip].ticker || cusip;
   // the book of a date, as far as the stored series reach (the build keeps
   // every held position of a concentrated book)
@@ -88,7 +93,7 @@ export function mergeSuccessor(pred, own) {
     }
     return { aum: aumOf.get(d) || 0, positions: ps.sort((x, y) => y.value - x.value) };
   };
-  for (const e of Object.values(positions)) for (const r of e.series) r[3] = aumOf.get(r[0]) ? Number(((r[2] / aumOf.get(r[0])) * 100).toFixed(3)) : 0;
+  for (const e of Object.values(positions)) for (const r of e.series) r[3] = Number(weightOf(r[2], aumOf.get(r[0])).toFixed(3));
 
   // the quarters whose book changed composition: summed, or the first one of
   // a filer after the other's — their counts and turnover are the merged ones
@@ -103,7 +108,7 @@ export function mergeSuccessor(pred, own) {
     }
     if (!p) continue;
     const t = turnover(book(p.reportDate), cur, { idOf: (x) => idOf(x.cusip) });
-    Object.assign(q, { turnover: t.turnover, newCount: t.newCount, exitCount: t.exitCount, turnoverBasis: 'split-adjusted' });
+    Object.assign(q, { turnover: t.turnover, newCount: t.newCount, exitCount: t.exitCount, addCount: t.addCount, reduceCount: t.reduceCount, turnoverBasis: 'split-adjusted', turnoverBase: 'shares' });
   }
 
   // time held over the merged quarters, by ticker where known

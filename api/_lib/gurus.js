@@ -25,6 +25,10 @@
 //                      make "consensus" meaningless (thousands of
 //                      algorithmic positions). Tracked, browsable, but not a
 //                      vote in the net-activity aggregation
+//   leadership         { tr, en }: one sentence for the fund's page when the
+//                      person in the name no longer runs the fund. The name
+//                      stays (readers search for it, the slug is built from
+//                      it); the page must not suggest they pick the stocks
 //   history: false     an info table too wide to backfill forty quarters of
 //                      (market makers, multi-strats: 2k–14k names a quarter)
 //
@@ -37,8 +41,19 @@ const G = (cik, name, category, extra = {}) => ({ cik, name, category, ...extra 
 export const CATEGORIES = ['value', 'growth', 'quant', 'activist', 'macro', 'multi-strategy', 'family-office', 'other'];
 
 export const GURUS = [
-  G('0001067983', 'Berkshire Hathaway (Warren Buffett)', 'value'),
-  G('0001350694', 'Bridgewater Associates (Ray Dalio)', 'macro', { consensus: false }),
+  G('0001067983', 'Berkshire Hathaway (Warren Buffett)', 'value', {
+    leadership: {
+      tr: "Berkshire'ı 1 Ocak 2026'dan beri CEO olarak Greg Abel yönetiyor; Warren Buffett yönetim kurulu başkanı olarak kaldı.",
+      en: 'Greg Abel has run Berkshire as CEO since 1 January 2026; Warren Buffett stayed on as chairman.',
+    },
+  }),
+  G('0001350694', 'Bridgewater Associates (Ray Dalio)', 'macro', {
+    consensus: false,
+    leadership: {
+      tr: "Kurucusu Ray Dalio kalan payını Temmuz 2025'te sattı ve yönetim kurulundan ayrıldı; portföyü Bridgewater'ın bugünkü ekibi yönetiyor.",
+      en: "Founder Ray Dalio sold his remaining stake and left the board in July 2025; Bridgewater's current team runs the portfolio.",
+    },
+  }),
   // Ackman's 13Fs moved from Pershing Square Capital Management, L.P. to
   // Pershing Square Inc. with the 2026 Q2 report (filed 2026-08-14). The old
   // CIK keeps its page and history; the new one carries the current book.
@@ -159,6 +174,15 @@ export const GURUS = [
 
 const byCik = new Map(GURUS.map((g) => [g.cik, g]));
 export const guruByCik = (cik) => byCik.get(String(cik).replace(/\D/g, '').padStart(10, '0')) || null;
+// The same book under another CIK: { from, to } registry rows, or null. A fund
+// that moved to a new filer has two pages, and each has to name the other.
+export function lineage(cik) {
+  const g = guruByCik(cik);
+  if (!g) return null;
+  const to = g.successor ? guruByCik(g.successor) : null;
+  const from = GURUS.find((x) => x.successor === g.cik) || null;
+  return to || from ? { from, to } : null;
+}
 export const isGuru = (cik) => byCik.has(String(cik).replace(/\D/g, '').padStart(10, '0'));
 
 // Whether a fund was filing for a given period of report (YYYY-MM-DD, a

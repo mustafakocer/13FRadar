@@ -165,6 +165,7 @@ export function entriesFor(type, ctx = context()) {
       { path: '/filings', lastmod, changefreq: 'daily', priority: '0.7' },
       ...['bought', 'sold', 'new', 'funds', 'universe'].map((k) => ({ path: `/consensus/${k}`, lastmod, changefreq: 'daily', priority: '0.8' })),
       { path: '/screen/stocks', lastmod, changefreq: 'daily', priority: '0.7' },
+      { path: '/accuracy', lastmod, changefreq: 'daily', priority: '0.6' },
       { path: '/calendar', lastmod: latestFiled, changefreq: 'daily', priority: '0.8' },
       { path: '/emerging-managers', lastmod: latestFiled, changefreq: 'weekly', priority: '0.7' },
       { path: '/reports', lastmod, changefreq: 'weekly', priority: '0.7' },

@@ -25,6 +25,8 @@ const stripe = http.createServer((req, res) => {
       if (stripeState.accountDown) return json(500, { error: { message: 'down' } });
       return json(200, { id: stripeState.account, object: 'account' });
     }
+    if (req.method === 'GET' && stripeState.sub && req.url === `/v1/subscriptions/${stripeState.sub.id}`) return json(200, stripeState.sub);
+    if (req.method === 'GET' && req.url.startsWith('/v1/charges?')) return json(200, { data: stripeState.charges || [] });
     if (req.method === 'POST' && req.url === '/v1/checkout/sessions') return json(200, { id: 'cs_1', url: 'https://checkout.stripe.test/cs_1' });
     if (req.method === 'POST' && req.url === '/v1/billing_portal/sessions') return json(200, { url: 'https://billing.stripe.test/p_1' });
     json(404, { error: { message: `no route ${req.method} ${req.url}` } });
@@ -32,8 +34,10 @@ const stripe = http.createServer((req, res) => {
 });
 
 // ---- Supabase stand-in: one signed-in free user with a customer id ----------
+const synced = [];
 const supabase = http.createServer((req, res) => {
-  req.resume();
+  let body = '';
+  req.on('data', (c) => (body += c));
   req.on('end', () => {
     const u = new URL(req.url, 'http://x');
     const json = (code, data) => {
@@ -42,7 +46,11 @@ const supabase = http.createServer((req, res) => {
     };
     if (u.pathname === '/auth/v1/user') return json(200, { id: USER, email: 'buyer@example.com' });
     if (u.pathname === '/rest/v1/rpc/is_pro') return json(200, false);
-    if (u.pathname === '/rest/v1/profiles') return json(200, [{ stripe_customer_id: 'cus_1' }]);
+    if (u.pathname === '/rest/v1/rpc/apply_stripe_event') {
+      synced.push(JSON.parse(body));
+      return json(200, 'applied');
+    }
+    if (u.pathname === '/rest/v1/profiles') return json(200, [{ stripe_customer_id: 'cus_1', stripe_subscription_id: stripeState.sub?.id || null }]);
     json(404, {});
   });
 });
@@ -164,6 +172,61 @@ test('/api/checkout on the expected account → a session is created', async () 
   assert.equal(r.status, 200);
   assert.equal(r.body.url, 'https://checkout.stripe.test/cs_1');
   assert.ok(stripeCalls.includes('POST /v1/checkout/sessions'));
+});
+
+test('/api/checkout with a live subscription → the portal, not a second subscription', async () => {
+  setup({ expected: OURS });
+  const live = { id: 'sub_1', customer: 'cus_1', status: 'past_due', items: { data: [{ price: { id: 'price_m' } }] } };
+  try {
+    for (const [sub, portal] of [
+      [live, true],
+      [{ ...live, status: 'active', cancel_at_period_end: true }, false],
+      [{ ...live, status: 'canceled' }, false],
+      [{ ...live, customer: 'cus_else' }, false],
+    ]) {
+      stripeState.sub = sub;
+      stripeCalls.length = 0;
+      const r = await call(checkout, { cycle: 'm' });
+      assert.equal(r.status, 200);
+      assert.equal(stripeCalls.includes('POST /v1/billing_portal/sessions'), portal, JSON.stringify(sub));
+      assert.equal(stripeCalls.includes('POST /v1/checkout/sessions'), !portal, JSON.stringify(sub));
+    }
+  } finally {
+    stripeState.sub = null;
+  }
+});
+
+test('/api/checkout when Stripe says paid and we do not: the profile is brought in line, nothing is sold', async () => {
+  setup({ expected: OURS });
+  const now = Math.floor(Date.now() / 1000);
+  const start = now - 5 * 86400;
+  const sub = { id: 'sub_1', customer: 'cus_1', status: 'active', items: { data: [{ price: { id: 'price_m' }, current_period_start: start, current_period_end: now + 25 * 86400 }] }, current_period_start: start, current_period_end: now + 25 * 86400 };
+  const run = async (charges, s = sub) => {
+    Object.assign(stripeState, { sub: s, charges });
+    stripeCalls.length = 0;
+    synced.length = 0;
+    const r = await call(checkout, { cycle: 'm' });
+    assert.equal(r.status, 200);
+    return { ...r.body, sold: stripeCalls.includes('POST /v1/checkout/sessions'), writes: synced.length };
+  };
+  try {
+    const paid = await run([{ id: 'ch_1', created: start }, { id: 'ch_0', created: start - 30 * 86400, refunded: true }]);
+    assert.deepEqual([paid.synced, paid.sold, paid.writes], [true, false, 1]);
+    assert.equal(synced[0].p_user_id, USER);
+    assert.deepEqual(synced[0].p_patch, { plan: 'pro', plan_expires: new Date((now + 25 * 86400) * 1000).toISOString() });
+    // this period's money went back: Pro is not given away, a purchase is
+    for (const undone of [{ refunded: true }, { disputed: true }]) {
+      const r = await run([{ id: 'ch_1', created: start, ...undone }]);
+      assert.deepEqual([r.synced, r.sold, r.writes], [undefined, true, 0], JSON.stringify(undone));
+    }
+    // unpaid: the portal, and nothing is written
+    const due = await run([], { ...sub, status: 'past_due' });
+    assert.deepEqual([due.portal, due.sold, due.writes], [true, false, 0]);
+    // another product's or another customer's subscription grants nothing
+    for (const s of [{ ...sub, customer: 'cus_else' }, { ...sub, items: { data: [{ price: { id: 'price_other' } }] } }]) assert.equal((await run([], s)).writes, 0);
+  } finally {
+    Object.assign(stripeState, { sub: null, charges: null });
+  }
 });
 
 test('/api/checkout with a key of another account → 500, no session is created', async () => {

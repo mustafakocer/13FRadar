@@ -35,6 +35,12 @@ const writeJson = (f, v) => {
 const fixes = [];
 
 // ---------------------------------------------------------- guru history ---
+// the options' notional is part of the total: every weight is worked out on
+// the total less it (bookWeights.js), so it moves with the total
+const scaleOptions = (x, factor) => {
+  for (const k of ['putCallValue', 'putValue']) if (Number.isFinite(x[k])) x[k] = Math.round(x[k] * factor);
+};
+
 export function repairHistory(H) {
   const out = [];
   for (const [cik, g] of Object.entries(H.gurus || {})) {
@@ -49,6 +55,7 @@ export function repairHistory(H) {
       if (v.factor === 1) continue;
       for (const r of rows) r.row[2] = Math.round(r.row[2] * v.factor);
       q.aum = Math.round(q.aum * v.factor);
+      scaleOptions(q, v.factor);
       q.unitFix = { factor: v.factor, by: 'market-price', median: v.median, priced: v.priced, agree: v.agree };
       out.push({ cik, name: g.name, period: q.reportDate, acc: q.acc, filed: q.filed });
     }
@@ -67,6 +74,7 @@ export function repairLatest(L, universeRows, reportByCik = {}) {
     const v = filingScale((e.top || []).map((p) => ({ ...p })), period);
     if (v.factor === 1) continue;
     e.aum = Math.round(e.aum * v.factor);
+    scaleOptions(e, v.factor);
     for (const p of e.top || []) p.value = Math.round(p.value * v.factor);
     e.unitFix = { factor: v.factor, by: 'market-price', median: v.median, priced: v.priced, agree: v.agree };
     if (u && u.acc === e.acc) u.aum = Math.round(u.aum * v.factor);

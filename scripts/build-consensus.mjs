@@ -49,10 +49,10 @@ console.log(`held before listing (${consensus.quarter}): ${preIpo.map((s) => `${
 // biggest net buys and sells, the same rows the rankings rank) ride along so
 // the landing page and the consensus page count and quote the same numbers
 // as every other page.
-const { updatedAt, quarter, coverage, managers, mostHeld, updates, activity } = consensus;
+const { updatedAt, quarter, coverage, absent, managers, mostHeld, updates, activity } = consensus;
 fs.writeFileSync(
   path.join(pub, 'consensus.json'),
-  JSON.stringify({ updatedAt, quarter, coverage, managers, mostHeld, updates, activity })
+  JSON.stringify({ updatedAt, quarter, coverage, absent, managers, mostHeld, updates, activity })
 );
 const dataDir = path.join(process.cwd(), 'api', '_data');
 fs.mkdirSync(dataDir, { recursive: true });
@@ -77,6 +77,7 @@ console.log(
 console.log(
   `coverage ${quarter}: ${coverage.tracked} tracked, ${coverage.filed} filed, ${coverage.included} counted (${Object.entries(coverage.excluded).map(([k, v]) => `${v} ${k}`).join(', ') || 'none excluded'})`
 );
+for (const a of absent) console.log(`not in ${quarter}: ${a.name} (${a.cik}) — last 13F ${a.lastReport}, ${a.kind}`);
 console.log(
   `guru-stocks.json: ${stocks.length} securities (${stocks.filter((s) => s.ticker).length} with a ticker), ${options.length} option lines`
 );

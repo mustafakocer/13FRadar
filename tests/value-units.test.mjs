@@ -92,6 +92,16 @@ test('the stored data is in dollars: a second repair finds nothing, every correc
   assert.equal(trowe?.factor, 1000, 'T. Rowe Price Associates wrote thousands after 2023');
 });
 
+test('a rescaled filing takes its options along: the shares\' value moves by the same factor', () => {
+  const L = json('api/_data/latest-holdings.json');
+  // a real book with options, written back into thousands
+  const [cik, e] = Object.entries(L.byCik).find(([, x]) => x.putCallValue > 1e9 && !x.unitFix && (x.top || []).filter((p) => !p.putCall).length >= 5);
+  const was = { aum: e.aum, opt: e.putCallValue };
+  const k = { ...e, aum: e.aum / 1000, putCallValue: e.putCallValue / 1000, top: e.top.map((p) => ({ ...p, value: p.value / 1000 })) };
+  assert.equal(repairLatest({ byCik: { [cik]: k } }, []).length, 1);
+  assert.ok(Math.abs(k.aum - was.aum) <= 1000 && Math.abs(k.putCallValue - was.opt) <= 1000, `${k.aum} ${k.putCallValue}`);
+});
+
 test('inferPeriod / completeQuarter', () => {
   assert.equal(inferPeriod('2026-08-14'), '2026-06-30');
   assert.equal(inferPeriod('2026-07-01'), '2026-06-30');

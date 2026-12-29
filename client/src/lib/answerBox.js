@@ -45,11 +45,13 @@ export function movesFromChanges(changes) {
   if (!changes?.counts) return { newBuys: [], adds: [], reduces: [], exits: [] };
   const px = (p) => (p.shares > 0 ? p.value / p.shares : p.prevShares > 0 ? p.prevValue / p.prevShares : 0);
   const pick = (p, value) => ({ ticker: p.ticker, issuer: p.issuer, value });
+  // an option line is a bet on the stock, not a purchase or sale of it
+  const shares = (list) => list.filter((p) => !p.putCall);
   return {
-    newBuys: changes.new.map((p) => pick(p, p.value)),
-    adds: changes.added.map((p) => pick(p, (p.shares - p.prevShares) * px(p))),
-    reduces: changes.reduced.map((p) => pick(p, (p.prevShares - p.shares) * px(p))),
-    exits: changes.exited.map((p) => pick(p, p.prevValue)),
+    newBuys: shares(changes.new).map((p) => pick(p, p.value)),
+    adds: shares(changes.added).map((p) => pick(p, (p.shares - p.prevShares) * px(p))),
+    reduces: shares(changes.reduced).map((p) => pick(p, (p.prevShares - p.shares) * px(p))),
+    exits: shares(changes.exited).map((p) => pick(p, p.prevValue)),
   };
 }
 
@@ -57,6 +59,14 @@ export function movesFromChanges(changes) {
 // reports an option line at the underlying shares' value (Citadel 2026 Q2:
 // $701B of $875B), which /api/holdings returns apart as optionValue.
 export const portfolioValue = (holdings) => (holdings?.aum == null ? null : Math.max(0, holdings.aum - (holdings.optionValue || 0)));
+
+// The largest share position of the rows at hand. A put on SPY is not what a
+// fund "holds"; where the rows seen are all options, no name is given.
+export const topShare = (positions) => (positions || []).find((p) => !p.putCall) || null;
+
+// How many positions the portfolio value above counts: the share lines where
+// the answer knows them apart, else every line of the filing.
+export const shareLines = (holdings) => holdings?.shareCount ?? holdings?.count ?? holdings?.positions?.length ?? null;
 
 // Guru ----------------------------------------------------------------------
 // input: { name, firm, count, aum, reportDate, filingDate, top: {ticker, issuer, weight}, move: {kind, ticker, issuer, value} }
@@ -85,19 +95,21 @@ function guruAnswerText(input, lang) {
 // precomputed consensus `updates` card when the manager is curated).
 export function guruAnswerFromPage({ manager, filing, holdings, changes, update }, lang) {
   if (!manager || !filing || !holdings?.positions?.length) return null;
-  const top = holdings.positions[0];
-  const moves = update
+  const top = topShare(holdings.positions);
+  // the consensus card speaks of the panel's quarter: on an older filing's
+  // page it would name the latest quarter's trade as that one's
+  const moves = update && update.reportDate === filing.reportDate
     ? { newBuys: update.newBuys, adds: update.adds, reduces: update.reduces, exits: update.exits }
     : movesFromChanges(changes);
   return guruAnswer(
     {
       name: manager.displayName || manager.name,
       firm: manager.name,
-      count: holdings.count ?? holdings.positions.length,
+      count: shareLines(holdings),
       aum: portfolioValue(holdings),
       reportDate: filing.reportDate,
       filingDate: filing.filingDate,
-      top: { ticker: top.ticker, issuer: top.issuer, weight: top.weight },
+      top: top ? { ticker: top.ticker, issuer: top.issuer, weight: top.weight } : null,
       move: biggestMove(moves),
     },
     lang

@@ -127,7 +127,8 @@ export function loadSameBooks(root) {
 // every run, so the headline total never falls back to counting options.
 export function universeRow({ cik, name }, snap) {
   const positions = snap.positions || [];
-  const top10 = positions.slice(0, 10).reduce((s, p) => s + (p.weight || 0), 0);
+  // the ten largest share positions; an option line is not one of them
+  const top10 = positions.filter((p) => !p.putCall).slice(0, 10).reduce((s, p) => s + (p.weight || 0), 0);
   return {
     cik: String(cik).padStart(10, '0'),
     name,

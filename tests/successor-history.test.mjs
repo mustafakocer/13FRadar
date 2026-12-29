@@ -18,7 +18,8 @@ test('successor: two books of one period are added up by security and put/call',
   );
   assert.equal(m.aum, 150);
   assert.deepEqual(m.positions.map((p) => [p.cusip, p.putCall, p.shares, p.value]), [['A', '', 15, 120], ['B', '', 1, 20], ['A', 'Put', 1, 10]]);
-  assert.equal(Math.round(m.positions[0].weight), 80);
+  // 120 of the 140 in shares; the put is not part of the portfolio
+  assert.equal(Math.round(m.positions[0].weight), 86);
   assert.equal(mergeBooks(null, m), m);
 });
 

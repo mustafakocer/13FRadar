@@ -4,6 +4,7 @@ import { mapLimit } from '../_lib/mapLimit.js';
 import { guruHistory } from '../_lib/history.js';
 import { managerStatsFromGuru } from '../_lib/managerHistory.js';
 import { turnover as turnoverOf, heldQuarters } from '../_lib/turnover.js';
+import { optionNotional, weightBase } from '../_lib/bookWeights.js';
 import { tickerFor } from '../_lib/securityMaster.js';
 
 // Portfolio characteristics over the last 8 quarters (WhaleWisdom-style):
@@ -28,7 +29,7 @@ export default async function handler(req, res) {
         await mapLimit(filings, 4, async (f) => {
           const { aum, positions } = await getEffectiveHoldings(cik, f);
           const equity = positions.filter((p) => !p.putCall);
-          return { reportDate: f.reportDate, aum, positions: equity, held: new Set(equity.map((p) => tickerFor(p.cusip) || p.cusip)) };
+          return { reportDate: f.reportDate, aum: weightBase(aum, optionNotional(positions)), positions: equity, held: new Set(equity.map((p) => tickerFor(p.cusip) || p.cusip)) };
         })
       ).filter(Boolean);
 

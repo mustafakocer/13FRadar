@@ -74,8 +74,8 @@ export const api = {
     get(`/api/chart/${encodeURIComponent(ticker)}?range=${range}`),
   perf: (ticker) => get(`/api/perf/${encodeURIComponent(ticker)}`),
   sectors: (symbols) => get(`/api/sectors?symbols=${symbols.join(',')}`),
-  positionHistory: (cik, cusip) =>
-    get(`/api/position-history/${cik}/${encodeURIComponent(cusip)}`),
+  positionHistory: (cik, cusip, type = '') =>
+    get(`/api/position-history/${cik}/${encodeURIComponent(cusip)}${type ? `?type=${type}` : ''}`),
   consensus: () => get('/api/consensus'),
   insiders: (ticker) => get(`/api/insiders/${encodeURIComponent(ticker)}`),
   // the backtest reads price series for up to 150 names; it earns a longer leash
@@ -96,6 +96,11 @@ export const api = {
   stockOwnership: (cusip) => get(`/api/stock-ownership?cusip=${encodeURIComponent(cusip)}`, { timeoutMs: 30000 }),
   managerStats: (cik) => get(`/api/manager-stats/${cik}`),
   calendar: () => get('/api/calendar'),
+  dataAccuracy: async () => {
+    const r = await fetch('/data-accuracy.json');
+    if (!r.ok) throw new Error('no-data-accuracy');
+    return r.json();
+  },
   reports: () => get('/api/report'),
   related: (cik) => get(`/api/related/${cik}`),
   report: (id) => get(`/api/report-id/${encodeURIComponent(id)}`),

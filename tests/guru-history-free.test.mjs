@@ -78,6 +78,57 @@ test('Pro: every open position, private', async () => {
   assert.match(r.headers['cache-control'], /no-store/);
 });
 
+test('guru × ticker, free: figures for the ten largest, the activity alone for every other position', async () => {
+  const FIGURES = ['shares', 'deltaShares', 'deltaPct', 'value', 'weight'];
+  let locked = 0;
+  for (const [cik, g] of Object.entries(historyTable().gurus)) {
+    const free = new Set(names((await invoke(handler, { cik })).body));
+    const held = Object.entries(g.positions).filter(([, e]) => e.heldQuarters > 0 && e.ticker).sort((a, b) => b[1].series.at(-1)[2] - a[1].series.at(-1)[2]);
+    for (const [, e] of [held[0], held.at(-1)].filter(Boolean)) {
+      for (const query of [{}, { full: '1' }]) {
+        const { body } = await invoke(handler, { cik, ticker: e.ticker, ...query });
+        assert.equal(body.locked, !free.has(body.cusip), `${g.name} ${e.ticker}`);
+        if (!body.locked) continue;
+        locked++;
+        assert.equal(body.cost, null);
+        for (const r of body.rows) assert.ok(FIGURES.every((k) => !(k in r)) && r.activity, `${g.name} ${e.ticker}`);
+      }
+    }
+  }
+  assert.ok(locked > 100, `${locked} locked answers`);
+});
+
+test('guru × ticker, Pro: the same position with every figure, private', async () => {
+  const g = historyTable().gurus[BRK];
+  const [cusip, e] = Object.entries(g.positions).filter(([, x]) => x.heldQuarters > 0 && x.ticker).sort((a, b) => a[1].series.at(-1)[2] - b[1].series.at(-1)[2])[0];
+  const r = await invoke(handler, { cik: BRK, ticker: e.ticker, full: '1' }, { authorization: 'Bearer pro-token' });
+  assert.equal(r.body.cusip, cusip);
+  assert.equal(r.body.locked, false);
+  assert.equal(r.body.rows.at(-1).shares, e.series.at(-1)[1]);
+  assert.ok(r.body.cost);
+  assert.match(r.headers['cache-control'], /no-store/);
+  const free = await invoke(handler, { cik: BRK, ticker: e.ticker }, { authorization: 'Bearer pro-token' });
+  assert.equal(free.body.locked, true, 'the CDN-cached address never carries the Pro answer');
+});
+
+test('SSR guru × ticker: a locked page is indexable, says what is behind Pro and leaks no figure', async () => {
+  const g = historyTable().gurus[BRK];
+  const [, e] = Object.entries(g.positions).filter(([, x]) => x.heldQuarters > 0 && x.ticker).sort((a, b) => a[1].series.at(-1)[2] - b[1].series.at(-1)[2])[0];
+  const [, shares, value] = e.series.at(-1);
+  for (const lang of ['tr', 'en']) {
+    const { status, html } = await ssr(`/${lang}/guru/berkshire-hathaway-warren-buffett/${e.ticker}`);
+    assert.equal(status, 200);
+    assert.match(html, /data-pro-gate/);
+    assert.doesNotMatch(html, /name="robots" content="[^"]*noindex/);
+    assert.doesNotMatch(html, /undefined|NaN/);
+    for (const x of [shares, value]) for (const s of [String(x), x.toLocaleString('en-US'), x.toLocaleString('tr-TR')]) assert.ok(!html.includes(s), `${lang}: ${s}`);
+  }
+  const top = await ssr('/tr/guru/berkshire-hathaway-warren-buffett/AAPL');
+  assert.doesNotMatch(top.html, /data-pro-gate/);
+  const aapl = Object.values(g.positions).find((x) => x.ticker === 'AAPL');
+  assert.ok(top.html.includes(aapl.series.at(-1)[1].toLocaleString('tr-TR')));
+});
+
 test('SSR: the seeded history is the free one, under the key the page reads', async () => {
   const { status, html } = await ssr('/tr/guru/berkshire-hathaway-warren-buffett');
   assert.equal(status, 200);

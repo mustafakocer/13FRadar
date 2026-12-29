@@ -189,7 +189,7 @@ async function loadGuruTicker({ slug, ticker }) {
   const seeds = [[['slug', slug], { ...e, slug }]];
   const p = await invoke(guruHistoryHandler, { cik: e.cik, ticker });
   if (p.status !== 200) return { seeds, status: 404 };
-  seeds.push([['guru-ticker', e.cik, ticker], p.body]);
+  seeds.push([['guru-ticker', e.cik, ticker, false], p.body]);
   return { seeds };
 }
 

@@ -11,6 +11,11 @@ import { FREE_ROWS, largestHeld } from '../_lib/freeHoldings.js';
 //   name every open position, so the whole list is Pro data like the rest of
 //   the book: ?full=1 with a Pro token, never CDN-cached.
 // GET /api/guru-history/:cik/:ticker    → one security's quarter-by-quarter series
+//   Free: complete for the FREE_ROWS largest holdings. For any other position
+//   (`locked`) what the fund did each quarter and the stock's price then, and
+//   none of the fund's own figures: shares, value, weight, estimated cost.
+//   The pages are public and listed in the sitemap, one per position, so
+//   together they were the whole book.
 // Served from the precomputed api/_data/guru-history.json; 404 for filers
 // outside the curated set (their history stays behind /api/position-history).
 // Tickers are resolved against the security master on every read
@@ -59,11 +64,16 @@ export default async function handler(req, res) {
   res.setHeader('Cache-Control', 's-maxage=21600, stale-while-revalidate=604800');
   if (!g) return res.status(404).json({ error: 'No precomputed history for this filer' });
 
+  const wantFull = req.query.full === '1';
+  const pro = wantFull ? await isPro(req) : false;
+  if (wantFull) noStore(res);
+
   const ticker = String(req.query.ticker || '').trim().toUpperCase();
   if (ticker) {
     const hit = findPositionByTicker(g, ticker);
     if (!hit) return res.status(404).json({ error: 'Security not in this portfolio history' });
     const [cusip, e] = hit;
+    const locked = !pro && !largestHeld(g).has(cusip);
     const sym = tickerOfPosition(cusip, e);
     const prices = (sym ? readSeries(sym) : null)?.prices || [];
     const cb = costBasis({ quarters: g.quarters, series: e.series, prices });
@@ -81,11 +91,15 @@ export default async function handler(req, res) {
       const row = {
         reportDate: q.reportDate,
         filed: q.filed,
-        shares,
-        deltaShares: prev != null || r ? shares - (prev || 0) : null,
-        deltaPct: prev ? ((shares - prev) / prev) * 100 : null,
-        value: r ? r[2] : 0,
-        weight: r ? r[3] : 0,
+        ...(locked
+          ? {}
+          : {
+              shares,
+              deltaShares: prev != null || r ? shares - (prev || 0) : null,
+              deltaPct: prev ? ((shares - prev) / prev) * 100 : null,
+              value: r ? r[2] : 0,
+              weight: r ? r[3] : 0,
+            }),
         activity,
         // the quarter's trading range, the price a change in the count
         // most likely happened at
@@ -109,7 +123,8 @@ export default async function handler(req, res) {
       // the streak reaches the first quarter of the data: held at least since
       ...(dataFrom ? { dataFrom } : {}),
       splitAdjusted: Boolean(e.splitAdjusted),
-      cost: {
+      locked,
+      cost: locked ? null : {
         avgBuy: cb.avgBuy,
         gainPct: last ? gainPct(cb.avgBuy, last.close) : null,
         current: last?.close ?? null,
@@ -123,9 +138,6 @@ export default async function handler(req, res) {
     });
   }
 
-  const wantFull = req.query.full === '1';
-  const pro = wantFull ? await isPro(req) : false;
-  if (wantFull) noStore(res);
   let timeHeld = resolveTimeHeld(g);
   let cost = costTable(cik, g);
   let locked = false;

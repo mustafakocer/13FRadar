@@ -1,5 +1,5 @@
 {
- "updatedAt": "2026-12-29T14:03:47.666Z",
+ "updatedAt": "2026-12-30T03:55:14.544Z",
  "note": "Splits missing from splits.json, read off 13F implied prices (api/_lib/inferredSplits.js). Generated — do not edit.",
  "byTicker": {
   "AMCR": [
@@ -11,8 +11,8 @@
      "from": "2025-09-30",
      "until": "2026-09-30",
      "holders": 1,
-     "residual": 0.2,
-     "filed": 8.179997
+     "residual": 0.20002,
+     "filed": 8.180696
     }
    }
   ],
@@ -26,7 +26,7 @@
      "until": "2025-09-30",
      "holders": 2,
      "residual": 0.099959,
-     "filed": 0.9726
+     "filed": 0.9726003
     }
    }
   ],

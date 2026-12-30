@@ -1,5 +1,5 @@
 {
-  "worst": "ok",
+  "worst": "warn",
   "datasets": [
     {
       "key": "consensus",
@@ -114,7 +114,7 @@
       "key": "returns",
       "path": "client/public/returns.json",
       "metrics": {
-        "tickers": 4177
+        "tickers": 4167
       },
       "findings": []
     },
@@ -122,10 +122,16 @@
       "key": "prices",
       "path": "api/_data/prices/_index.json",
       "metrics": {
-        "series": 5273,
-        "coveragePct": 99
+        "series": 5278,
+        "coveragePct": 98.9
       },
-      "findings": []
+      "findings": [
+        {
+          "rule": "split",
+          "severity": "warn",
+          "message": "7 price series with an unverified split-sized break, the oldest from 2026-12-17 (13 days): BRQL, ENLV, BOXL, NIVF, SES, TCRX, TDTH"
+        }
+      ]
     },
     {
       "key": "splits",
@@ -168,7 +174,7 @@
         "funds": 98,
         "checked": 98,
         "lines": 96657,
-        "compared": 8787
+        "compared": 8789
       },
       "findings": []
     },
@@ -200,7 +206,7 @@
       "key": "company-names",
       "path": "api/_data/company-names.json",
       "metrics": {
-        "names": 10301
+        "names": 10304
       },
       "findings": []
     },

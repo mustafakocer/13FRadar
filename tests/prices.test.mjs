@@ -15,7 +15,7 @@ delete process.env.TWELVEDATA_API_KEY;
 delete process.env.FINNHUB_API_KEY;
 
 const { encodeSeries, decodeSeries, mergeSeries, writeSeries, readSeries, seriesIndex, seriesKey, returnsFromSeries, clearSeriesCache } = await import('../api/_lib/priceStore.js');
-const { universeSymbols, planFetch, buildPrices, listedTicker } = await import('../api/_lib/pricesBuild.js');
+const { universeSymbols, planFetch, buildPrices, listedTicker, lastSession, isBehind } = await import('../api/_lib/pricesBuild.js');
 const { simulate } = await import('../api/_lib/backtest.js');
 const { dailyCloses } = await import('../api/_lib/providers.js');
 const { invoke } = await import('../api/_lib/ssr/invoke.js');
@@ -103,6 +103,23 @@ test('the plan fetches missing symbols first in universe order, then the stalest
   assert.equal(plan.fresh, 1);
   assert.equal(plan.nights, 2, '4 jobs at 3 a night');
   assert.equal(planFetch(['SPY'], index, { now, capacity: Infinity }).nights, 0);
+});
+
+test('lastSession: the last weekday whose New York close is behind us', () => {
+  const at = (iso) => lastSession(Date.parse(iso));
+  assert.equal(at('2026-12-29T21:00:00Z'), '2026-12-28', 'Tuesday, at the bell: still Monday');
+  assert.equal(at('2026-12-29T21:15:00Z'), '2026-12-29', 'Tuesday, settled');
+  assert.equal(at('2026-12-30T01:50:00Z'), '2026-12-29', 'the nightly run reads the day that just closed');
+  for (const t of ['2026-12-19T01:50:00Z', '2026-12-20T01:50:00Z', '2026-12-21T01:50:00Z', '2026-12-21T20:00:00Z']) assert.equal(at(t), '2026-12-18', t);
+});
+
+test('the plan does not ask again for a Friday close over the weekend, and does on Monday night', () => {
+  const index = new Map([['SPY', { asOf: '2026-12-18' }], ['AAPL', { asOf: '2026-12-17' }]]);
+  const jobs = (iso) => planFetch(['SPY', 'AAPL'], index, { now: Date.parse(iso) }).jobs.map((j) => j.symbol);
+  assert.deepEqual(jobs('2026-12-20T01:50:00Z'), ['AAPL'], 'Saturday night: only the series behind Friday');
+  assert.deepEqual(jobs('2026-12-21T01:50:00Z'), ['AAPL'], 'Sunday night');
+  assert.deepEqual(jobs('2026-12-22T01:50:00Z'), ['AAPL', 'SPY'], 'Monday night: both');
+  assert.equal(isBehind('2026-12-17', Date.parse('2026-12-18T18:00:00Z')), false, 'during the session nothing new has closed');
 });
 
 test('buildPrices runs the plan through the providers in order, drops a provider for the night on a quota answer, writes the files and refreshes returns.json from them', async () => {

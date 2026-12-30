@@ -125,6 +125,13 @@ jobs:
         with:
           node-version: 22
       - run: npm ci
+      - name: Get the data (docs/VERI-DEPOSU.md)
+        run: node scripts/data-store.mjs pull
+        env:
+          DATA_SOURCE: ${{ vars.DATA_SOURCE }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
       # EDGAR documents read by a previous run (directory listings, info
       # tables, cover pages under .cache/edgar). A filed document never
       # changes, so a warm cache turns the history walk into a read of the
@@ -260,7 +267,26 @@ jobs:
 
       - name: Commit if changed
         id: commit
+        env:
+          DATA_SOURCE: ${{ vars.DATA_SOURCE }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          VERCEL_DEPLOY_HOOK: ${{ secrets.VERCEL_DEPLOY_HOOK }}
         run: |
+          paths='client/public api/_data/unit-corrections.json api/_data/latest-holdings.json api/_data/consensus-pro.json api/_data/guru-stocks.json api/_data/guru-history.json api/_data/splits.json api/_data/splits-inferred.json api/_data/related.json api/_data/guru-performance.json api/_data/ticker-meta.json api/_data/sector-map.json api/_data/filer-meta.json api/_data/security-master.json api/_data/cusip-tickers.json api/_data/prices api/_data/fundamentals.json api/_data/company-names.json api/_data/freshness api/_data/reports reports'
+          if [ "$DATA_SOURCE" = r2 ]; then
+            # The home page's insider summary on tonight's prices, as below: after
+            # the newest insider data is taken in, and only if it passes its audit.
+            node scripts/data-store.mjs sync $paths
+            cp client/public/insiders-teaser.json client/public/data-audit.json "$RUNNER_TEMP/"
+            if ! { node scripts/build-teaser.mjs && node scripts/audit-data.mjs --only=insiders-teaser; }; then
+              echo "::warning::insiders-teaser.json failed after the price rebuild — the previous one stays"
+              cp "$RUNNER_TEMP/insiders-teaser.json" "$RUNNER_TEMP/data-audit.json" client/public/
+            fi
+            node scripts/data-store.mjs push $paths
+            exit 0
+          fi
           git config user.name 'consensus-bot'
           git config user.email 'actions@github.com'
           # Stage only what this run actually produced. `git add` fails on a
@@ -268,7 +294,7 @@ jobs:
           # sector-map.json is written only when the sector lookup found
           # something. An hour of crawling should not be thrown away because
           # one optional file was not written.
-          for f in client/public api/_data/unit-corrections.json api/_data/latest-holdings.json api/_data/consensus-pro.json api/_data/guru-stocks.json api/_data/guru-history.json api/_data/splits.json api/_data/splits-inferred.json api/_data/related.json api/_data/guru-performance.json api/_data/ticker-meta.json api/_data/sector-map.json api/_data/filer-meta.json api/_data/security-master.json api/_data/cusip-tickers.json api/_data/prices api/_data/fundamentals.json api/_data/company-names.json api/_data/freshness api/_data/reports reports; do
+          for f in $paths; do
             if [ -e "$f" ]; then git add --all "$f"; fi
           done
           if git diff --cached --quiet; then echo "no changes"; exit 0; fi

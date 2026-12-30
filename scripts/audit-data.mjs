@@ -11,14 +11,16 @@
 // would let one bad file stop three unrelated jobs, and a gate that locks the
 // whole pipeline over something it did not touch gets switched off.
 //
-// The baseline is the last committed copy of each file, read straight out of
-// git. That is exactly the version now live, so "how far has this moved" is
+// The baseline is the last published copy of each file: the snapshot this run
+// pulled from the data store (docs/VERI-DEPOSU.md), else the last commit, read
+// straight out of git. That is exactly the version now live, so "how far has this moved" is
 // asked against what readers are looking at rather than some stored snapshot
 // that can itself go stale.
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { DATASETS, auditAll, worstOf } from '../api/_lib/dataAudit.js';
+import { readBase } from '../api/_lib/dataStore.js';
 
 const root = process.cwd();
 const ALLOW_DRIFT = process.env.AUDIT_ALLOW_DRIFT === '1';
@@ -33,10 +35,12 @@ function readJson(file) {
   }
 }
 
-// The committed version of a file. A file added in this very run has none, and
+// The published version of a file. A file added in this very run has none, and
 // neither does a fresh clone with no history, so failure here is ordinary.
+const stored = readBase(root);
 function readCommitted(file) {
   try {
+    if (stored) return JSON.parse(stored.files.get(file).toString('utf8'));
     const out = execFileSync('git', ['show', `HEAD:${file}`], {
       encoding: 'utf8',
       maxBuffer: 256 * 1024 * 1024,

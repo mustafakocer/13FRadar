@@ -79,6 +79,13 @@ jobs:
         with:
           node-version: 22
       - run: npm ci
+      - name: Get the data (docs/VERI-DEPOSU.md)
+        run: node scripts/data-store.mjs pull
+        env:
+          DATA_SOURCE: ${{ vars.DATA_SOURCE }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
       # EDGAR documents read by a previous night (info tables, cover pages,
       # filing indexes under .cache/edgar, api/_lib/edgarCache.js). A filed
       # document never changes, so a warm cache leaves only the filings that
@@ -134,16 +141,36 @@ jobs:
 
       - name: Commit if changed
         id: commit
+        env:
+          DATA_SOURCE: ${{ vars.DATA_SOURCE }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          VERCEL_DEPLOY_HOOK: ${{ secrets.VERCEL_DEPLOY_HOOK }}
         run: |
+          node scripts/build-slugs.mjs
+          paths='api/_data/unit-corrections.json api/_data/line-corrections.json api/_data/auto-reviews.json client/public/universe.json client/public/universe-summary.json client/public/stocks.json api/_data/universe-audit.json client/public/fund-flags.json reports/kaynak-sapmalari.md api/_data/copy-books.json api/_data/cusip-tickers.json api/_data/security-master.json api/_data/latest-holdings.json api/_data/slugs.json client/public/data-audit.json'
+          if [ "$DATA_SOURCE" = r2 ]; then
+            node scripts/data-store.mjs push $paths
+            # the slug list the client imports is code and stays in git
+            if git diff --quiet -- client/src/data/guru-slugs.js; then exit 0; fi
+            git config user.name 'universe-bot'
+            git config user.email 'actions@github.com'
+            git commit -q -m 'chore: refresh the fund slug list' -- client/src/data/guru-slugs.js
+            for i in 1 2 3 4; do
+              git pull --rebase --autostash -X theirs origin "${GITHUB_REF_NAME}" && git push && exit 0
+              sleep 10
+            done
+            exit 1
+          fi
           git config user.name 'universe-bot'
           git config user.email 'actions@github.com'
-          node scripts/build-slugs.mjs
           # Stage only what this run actually produced. `git add` fails on a
           # pathspec that matches nothing, and some outputs are optional —
           # sector-map.json is written only when the sector lookup found
           # something. An hour of crawling should not be thrown away because
           # one optional file was not written.
-          for f in api/_data/unit-corrections.json api/_data/line-corrections.json api/_data/auto-reviews.json client/public/universe.json client/public/universe-summary.json client/public/stocks.json api/_data/universe-audit.json client/public/fund-flags.json reports/kaynak-sapmalari.md api/_data/copy-books.json api/_data/cusip-tickers.json api/_data/security-master.json api/_data/latest-holdings.json api/_data/slugs.json client/src/data/guru-slugs.js client/public/data-audit.json; do
+          for f in $paths client/src/data/guru-slugs.js; do
             if [ -e "$f" ]; then git add --all "$f"; fi
           done
           if git diff --cached --quiet; then echo "no changes"; exit 0; fi

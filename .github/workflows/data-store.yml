@@ -1,0 +1,40 @@
+name: Data store
+
+# The private Cloudflare R2 bucket the site's data moves to (docs/VERI-DEPOSU.md).
+# By hand only. "seed" uploads the data committed on main as the first
+# snapshot; "verify" compares the live snapshot with main byte for byte.
+# Neither changes what the site reads: that is the DATA_SOURCE variable.
+on:
+  workflow_dispatch:
+    inputs:
+      command:
+        description: 'What to do'
+        type: choice
+        default: verify
+        options: [verify, seed, seed --force]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: data-store
+  cancel-in-progress: false
+
+jobs:
+  store:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: node scripts/data-store.mjs $COMMAND
+        env:
+          COMMAND: ${{ inputs.command }}
+          DATA_SOURCE: ${{ vars.DATA_SOURCE }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}

@@ -94,6 +94,13 @@ jobs:
         with:
           node-version: 22
       - run: npm ci
+      - name: Get the data (docs/VERI-DEPOSU.md)
+        run: node scripts/data-store.mjs pull
+        env:
+          DATA_SOURCE: ${{ vars.DATA_SOURCE }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
 
       - name: Build fpi.json
         env:
@@ -124,10 +131,21 @@ jobs:
       - name: Commit
         id: commit
         if: github.event_name != 'pull_request'
+        env:
+          DATA_SOURCE: ${{ vars.DATA_SOURCE }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          VERCEL_DEPLOY_HOOK: ${{ secrets.VERCEL_DEPLOY_HOOK }}
         run: |
+          paths='api/_data/fpi.json'
+          if [ "$DATA_SOURCE" = r2 ]; then
+            node scripts/data-store.mjs push --defer $paths
+            exit 0
+          fi
           git config user.name 'fpi-bot'
           git config user.email 'actions@github.com'
-          git add api/_data/fpi.json
+          git add $paths
           if git diff --cached --quiet; then echo "no changes"; exit 0; fi
           git commit -m 'chore: refresh foreign issuer data (FX, ADR ratios)'
           branch="${{ github.head_ref || github.ref_name }}"

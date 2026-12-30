@@ -3,7 +3,7 @@
   "framework": null,
   "trailingSlash": false,
   "installCommand": "npm install && npm install --prefix client",
-  "buildCommand": "node scripts/check-env.mjs && node scripts/sanitize-returns.mjs && node scripts/build-insiders-served.mjs && npm run build --prefix client && node scripts/build-llms.mjs && node scripts/check-jsonld.mjs",
+  "buildCommand": "node scripts/check-env.mjs && node scripts/data-store.mjs pull && node scripts/sanitize-returns.mjs && node scripts/build-insiders-served.mjs && npm run build --prefix client && node scripts/build-llms.mjs && node scripts/check-jsonld.mjs",
   "outputDirectory": "client/dist",
   "ignoreCommand": "node scripts/vercel-ignore.mjs",
   "functions": {

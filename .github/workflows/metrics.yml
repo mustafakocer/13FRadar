@@ -5,7 +5,8 @@ name: Weekly business figures
 #
 # This repository is public: its logs, run summaries and issues can be read
 # by anyone. The figures therefore go out by mail only, to the address in the
-# METRICS_TO secret, and the script prints none of them here.
+# METRICS_TO secret (without one, to OPS_ALERT_EMAIL, where the job alarms
+# go), and the script prints none of them here.
 #
 # Mondays 05:13 UTC, after the newsletter run. Commits nothing, so it costs
 # no Vercel build.
@@ -40,7 +41,7 @@ jobs:
           SB_URL: ${{ secrets.SUPABASE_URL }}
           MAIL_KEY: ${{ secrets.RESEND_API_KEY }}
           MAIL_FROM: ${{ secrets.LEAD_FROM || secrets.ALERT_FROM }}
-          MAIL_TO: ${{ secrets.METRICS_TO }}
+          MAIL_TO: ${{ secrets.METRICS_TO || secrets.OPS_ALERT_EMAIL }}
           DRY: ${{ github.event.inputs.dry_run }}
         run: |
           missing=""
@@ -49,7 +50,7 @@ jobs:
           if [ "$DRY" != "true" ]; then
             [ -n "$MAIL_KEY" ] || missing="$missing RESEND_API_KEY"
             [ -n "$MAIL_FROM" ] || missing="$missing LEAD_FROM (or ALERT_FROM)"
-            [ -n "$MAIL_TO" ] || missing="$missing METRICS_TO"
+            [ -n "$MAIL_TO" ] || missing="$missing METRICS_TO (or OPS_ALERT_EMAIL)"
           fi
           if [ -n "$missing" ]; then
             echo "::error::Repository secrets not configured:$missing — the weekly figures cannot be sent. Add them under Settings → Secrets and variables → Actions."
@@ -63,4 +64,4 @@ jobs:
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
           LEAD_FROM: ${{ secrets.LEAD_FROM || secrets.ALERT_FROM }}
-          METRICS_TO: ${{ secrets.METRICS_TO }}
+          METRICS_TO: ${{ secrets.METRICS_TO || secrets.OPS_ALERT_EMAIL }}

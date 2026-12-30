@@ -245,11 +245,11 @@ test('a refused send turns the run red', async () => {
   }
 });
 
-test('the workflow: weekly, commits nothing, goes red naming a missing secret, and METRICS_TO is a secret', () => {
+test('the workflow: weekly, commits nothing, goes red naming a missing secret, and the address is a secret (METRICS_TO, else the ops alarm address)', () => {
   const yml = fs.readFileSync(path.join(root, '.github', 'workflows', 'metrics.yml'), 'utf8');
   assert.match(yml, /cron: '13 5 \* \* 1'/);
-  assert.match(yml, /METRICS_TO: \$\{\{ secrets\.METRICS_TO \}\}/);
-  assert.match(yml, /missing="\$missing METRICS_TO"/);
+  for (const k of ['MAIL_TO', 'METRICS_TO']) assert.ok(yml.includes(`${k}: \${{ secrets.METRICS_TO || secrets.OPS_ALERT_EMAIL }}`), k);
+  assert.match(yml, /missing="\$missing METRICS_TO \(or OPS_ALERT_EMAIL\)"/);
   assert.match(yml, /Repository secrets not configured:\$missing[\s\S]{0,220}?exit 1/);
   assert.match(yml, /permissions:\n {2}contents: read/);
   assert.ok(!/git (commit|push)|GITHUB_STEP_SUMMARY|issues: write/.test(yml), 'no commit, no public summary, no issue');

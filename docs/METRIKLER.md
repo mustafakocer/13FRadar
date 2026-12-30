@@ -4,14 +4,14 @@
 
 | Soru | Nereden | Durum |
 |---|---|---|
-| Kaç hesap, kaç Pro, kaç bülten abonesi; bu hafta ne değişti | Haftalık e-posta (bu belge) | `METRICS_TO` secret'ı girilince başlar |
+| Kaç hesap, kaç Pro, kaç bülten abonesi; bu hafta ne değişti | Haftalık e-posta (bu belge) | açık |
 | Gelir, MRR, iade, başarısız tahsilat ayrıntısı | Stripe panosu | hazır |
 | Ziyaret, kaynak, hangi sayfa | GA4 (`VITE_GA_MEASUREMENT_ID`, çerez onayıyla) ve Vercel Web Analytics | GA4 açık; Vercel Web Analytics panelde kapalı |
 
 ## Haftalık e-posta
 
 `.github/workflows/metrics.yml` her pazartesi 05:13 UTC'de `scripts/send-metrics.mjs`'i çalıştırır.
-Supabase'den sayar, `METRICS_TO` adresine düz metin postalar. Main'e commit atmaz, Vercel build'i yoktur.
+Supabase'den sayar, `METRICS_TO` adresine (girilmemişse iş alarmlarının gittiği `OPS_ALERT_EMAIL`'e) düz metin postalar. Main'e commit atmaz, Vercel build'i yoktur.
 
 İçerik (`api/_lib/metrics.js`):
 
@@ -29,16 +29,16 @@ Bu repo herkese açık: Actions logları, iş özetleri ve issue'lar da öyle. R
 postayla çıkar. Script GitHub Actions içinde hiçbir rakam ya da adres yazdırmaz; sorgular `email`
 sütununu hiç istemez, posta yalnız sayı taşır.
 
-### Açmak için
+### Adresi değiştirmek için
 
 1. GitHub → Settings → Secrets and variables → Actions → **New repository secret**: `METRICS_TO` =
-   rakamların gideceği adres (birden fazlaysa virgülle). `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`,
+   rakamların gideceği adres (birden fazlaysa virgülle). Girilmezse `OPS_ALERT_EMAIL` kullanılır. `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`,
    `RESEND_API_KEY` ve `LEAD_FROM` (ya da `ALERT_FROM`) zaten var.
 2. Actions → *Weekly business figures* → Run workflow, `dry_run` işaretli: tabloların okunduğunu
    doğrular, hiçbir şey göndermez ve yazdırmaz.
 3. Aynı işi `dry_run` işaretsiz çalıştır: posta gelir.
 
-Secret girilmeden zamanlanmış çalışma **kırmızı** biter ve eksik anahtarı yazar; sessizce atlamaz.
+İkisi de yoksa zamanlanmış çalışma **kırmızı** biter ve eksik anahtarı yazar; sessizce atlamaz.
 
 Postayı göndermeden okumak için kendi makinende:
 

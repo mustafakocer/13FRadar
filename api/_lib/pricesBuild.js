@@ -70,10 +70,25 @@ export function recentInsiderTickers(db, { days = 90 } = {}) {
   return [...newest].sort((a, b) => (a[1] < b[1] ? 1 : a[1] > b[1] ? -1 : 0)).map(([t]) => t);
 }
 
+// The last weekday whose New York session is over, as YYYY-MM-DD: 21:00 UTC is
+// the close in winter and an hour past it in summer, and a quarter of an hour
+// more lets the quote settle. A market holiday counts as a session: it costs
+// one night of asking again, while a wrong holiday would leave a close behind.
+export function lastSession(now = Date.now()) {
+  const d = new Date(now - (21 * 60 + 15) * 60000);
+  while (d.getUTCDay() === 0 || d.getUTCDay() === 6) d.setUTCDate(d.getUTCDate() - 1);
+  return isoDay(d.getTime());
+}
+
+// A series is behind when it is older than `maxAgeDays` AND a session has
+// closed since its last row. By age alone Friday's closes were asked for again
+// on Saturday and on Sunday night, two hours each, for the same answer.
+export const isBehind = (asOf, now, maxAgeDays = 1) => seriesAgeDays(asOf, now) > maxAgeDays && asOf < lastSession(now);
+
 // What tonight fetches, in order: symbols with no series at all (in
 // universe order, so the most-held names land first), then series whose
-// last close is older than `maxAgeDays` (oldest first). A series fresh
-// enough is left alone. `capacity` is the calls the night can spend; the
+// last close is behind (isBehind; oldest first). A series fresh enough is
+// left alone. `capacity` is the calls the night can spend; the
 // plan says how many nights the whole universe needs at that rate.
 // A series of a few closes (quotes appended to a symbol no history call has
 // reached yet) still needs its history: it counts as missing.
@@ -86,7 +101,7 @@ export function planFetch(symbols, index, { now = Date.now(), maxAgeDays = 1, ca
   for (const sym of symbols) {
     const have = index.get(seriesKey(sym));
     if (!have?.asOf || (have.rows != null && have.rows < MIN_HISTORY_ROWS)) missing.push({ symbol: sym, from: null, reason: 'missing' });
-    else if (seriesAgeDays(have.asOf, now) > maxAgeDays) stale.push({ symbol: sym, from: have.asOf, reason: 'stale', asOf: have.asOf });
+    else if (isBehind(have.asOf, now, maxAgeDays)) stale.push({ symbol: sym, from: have.asOf, reason: 'stale', asOf: have.asOf });
     else fresh++;
   }
   stale.sort((a, b) => (a.asOf < b.asOf ? -1 : a.asOf > b.asOf ? 1 : 0));
@@ -120,7 +135,7 @@ export function rebaseJobs(index, { symbols = [], now = Date.now(), maxAgeDays =
     const s = read(key);
     const i = s ? lastBreak(s.prices, verifiedThrough(s)) : -1;
     if (i <= 0) continue;
-    jobs.push({ symbol: asked.get(key) || s.symbol || key, from: null, reason: 'rebase', breakPrev: s.prices[i - 1].date, breakDate: s.prices[i].date, asOf: s.asOf, stale: seriesAgeDays(s.asOf, now) > maxAgeDays });
+    jobs.push({ symbol: asked.get(key) || s.symbol || key, from: null, reason: 'rebase', breakPrev: s.prices[i - 1].date, breakDate: s.prices[i].date, asOf: s.asOf, stale: isBehind(s.asOf, now, maxAgeDays) });
   }
   return jobs;
 }

@@ -6,8 +6,8 @@ bugünkü koddan oraya nasıl gidilir?
 **Cevap:** Ürün "sayfa" değil, "kanıtlı rakam"dır. Her rakam SEC bildirimine
 bağlı, yayından önce bağımsız bir okuyucuyla kontrol edilmiş ve bilinmiyorsa
 boş olur. Bu ilkenin gerektirdiği doğrulama katmanı bu değişiklikle eklendi.
-Depolamanın git dışına taşınması ayrı bir iştir ve ücretli kaynak kararı
-gerektirir.
+Depolamanın git dışına taşınması hazırdır, anahtarların girilmesini bekler
+(`docs/VERI-DEPOSU.md`).
 
 ## 1. Vazgeçilmez kurallar
 
@@ -52,8 +52,8 @@ SEC EDGAR ─► ham arşiv ─► ayrıştırma ─► kimlik + bölünme ─�
 | Fon durumu (13F-NT, geciken) | sayfada, konsensüste, getiride | aynı | **kuruldu** |
 | Kimlik | OpenFIGI + incelenmiş düzeltme tablosu + denetim kuralı | aynı | **kuruldu** |
 | Bölünmeler | sağlayıcı tablosu + ~8.700 bildirimden çıkarım | ücretli ikinci kaynak | çıkarım kuruldu |
-| Veri deposu | git: her veri commit'i bir site yayını | nesne deposu + sürüm işareti | karar bekliyor |
-| Pro verisi | herkese açık depoda | özel depo | karar bekliyor |
+| Veri deposu | git: her veri commit'i bir site yayını | nesne deposu + sürüm işareti | kod hazır, kapalı |
+| Pro verisi | herkese açık depoda | özel kova | kod hazır, kapalı |
 | Kod yayını | veriyle birlikte | veriden bağımsız | depo taşınınca |
 
 ## 4. Neden veri git'ten çıkmalı
@@ -63,17 +63,13 @@ SEC EDGAR ─► ham arşiv ─► ayrıştırma ─► kimlik + bölünme ─�
 - Vercel maliyetinin ~%75'i build; build'lerin çoğu veri commit'i.
 - Depo herkese açık olduğu için Pro tabloları indirilebilir.
 
-**Geçiş sırası**
+**Geçiş**
 
-1. Deponun görünürlüğü özel yapılır. Tek ayar; önce herkese açık depoya
-   dayanan Actions dakikaları ve dış bağlantılar kontrol edilir.
-2. Nesne deposu açılır. Gece işleri aynı JSON'u `veri/<tarih>-<commit>/` altına
-   yazar, denetim geçerse `current.json` işaretini çevirir.
-3. API okuyucuları (`holdingsStore`, `priceStore`, `latestHoldings`) önce depoya,
-   bulamazsa pakete bakar. İki kaynak bir hafta karşılaştırılır.
-4. Veri commit'leri durur. Geri dönüş: işaret bir önceki sürüme çevrilir.
-
-Koşul: her adım tek başına geri alınabilir olmalı; 3. adımdan önce 4. yapılmaz.
+Seçilen yol: kod herkese açık kalır (Actions ücretsiz), veri özel bir Cloudflare R2
+kovasına taşınır (ücretsiz sınır içinde). Kod hazırdır ve `DATA_SOURCE=r2` olana kadar
+kapalıdır; kurulum, geçiş ve geri dönüş adımları: `docs/VERI-DEPOSU.md`.
+Site veriyi yine derleme sırasında alır, yani veri değişimi hâlâ bir build'dir;
+kod yayınını veriden ayırmak sonraki adımdır.
 
 ## 5. Bilerek yapılmayanlar
 

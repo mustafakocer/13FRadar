@@ -189,7 +189,7 @@ test('the nightly job builds the report in the commit it already makes', () => {
   const audit = yml.indexOf('- name: Audit the rebuilt data');
   const commit = yml.indexOf('- name: Commit if changed');
   assert.ok(audit > 0 && step > audit && commit > step, 'the report step runs after the audit and before the commit');
-  const staged = yml.slice(commit).match(/for f in ([^;]+); do/)?.[1] || '';
+  const staged = yml.slice(commit).match(/paths='([^']+)'/)?.[1] || '';
   assert.match(staged, /\bapi\/_data\/reports\b/);
   assert.match(staged, /(^|\s)reports(\s|$)/);
 });

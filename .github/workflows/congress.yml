@@ -52,6 +52,13 @@ jobs:
         with:
           node-version: 22
       - run: npm ci
+      - name: Get the data (docs/VERI-DEPOSU.md)
+        run: node scripts/data-store.mjs pull
+        env:
+          DATA_SOURCE: ${{ vars.DATA_SOURCE }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
 
       # The build writes everything it collected, THEN exits non-zero when an
       # index could not be read, too many reports failed, or nothing could be
@@ -78,10 +85,21 @@ jobs:
       - name: Commit if changed
         id: commit
         if: steps.audit.outcome == 'success'
+        env:
+          DATA_SOURCE: ${{ vars.DATA_SOURCE }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          VERCEL_DEPLOY_HOOK: ${{ secrets.VERCEL_DEPLOY_HOOK }}
         run: |
+          paths='api/_data/congress.json api/_data/congress-filings.json api/_data/congress-sic.json api/_data/freshness/congress.json client/public/data-audit.json'
+          if [ "$DATA_SOURCE" = r2 ]; then
+            node scripts/data-store.mjs push --defer $paths
+            exit 0
+          fi
           git config user.name 'congress-bot'
           git config user.email 'actions@github.com'
-          for f in api/_data/congress.json api/_data/congress-filings.json api/_data/congress-sic.json api/_data/freshness/congress.json client/public/data-audit.json; do
+          for f in $paths; do
             if [ -e "$f" ]; then git add --all "$f"; fi
           done
           if git diff --cached --quiet; then echo "no changes"; exit 0; fi

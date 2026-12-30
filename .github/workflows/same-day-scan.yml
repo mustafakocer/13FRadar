@@ -23,6 +23,13 @@ jobs:
         with:
           node-version: 22
       - run: npm ci
+      - name: Get the data (docs/VERI-DEPOSU.md)
+        run: node scripts/data-store.mjs pull
+        env:
+          DATA_SOURCE: ${{ vars.DATA_SOURCE }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
       - run: node scripts/scan-same-day-originals.mjs
         env:
           SEC_USER_AGENT: 'Fundocap scan (https://www.fundocap.co)'

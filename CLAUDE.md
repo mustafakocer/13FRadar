@@ -29,3 +29,5 @@ Bu yüzden:
 6. Maliyet kontrolü: Vercel bağlayıcısında `list_billing_charges` (team
    `team_HX08q8PKoWadRHegEBiw5E9O`) ve `list_deployments`; kullanıcı panelde
    Settings → Billing → Spend Management ile harcama sınırı/uyarısı tutuyor.
+7. **Veri deposu:** `DATA_SOURCE=r2` iken veri git'te değil, özel R2 kovasındadır (docs/VERI-DEPOSU.md).
+   Yeni bir iş veri okuyorsa `data-store.mjs pull`, yazıyorsa `push` adımı ister.

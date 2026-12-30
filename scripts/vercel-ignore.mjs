@@ -15,6 +15,7 @@
 // when anything in doubt (no previous deployment to compare with, a file
 // outside the data folders) — a wasted build costs cents, a stale site more.
 import { execFileSync } from 'node:child_process';
+import { storeConfig, bucketClient } from '../api/_lib/dataStore.js';
 
 const MAX_WAIT_HOURS = 12;
 const DEFERRABLE = [
@@ -53,6 +54,21 @@ export function decide({ vercelEnv, message, previousSha, changedFiles, previous
   return ['skip', `"${subject}" waits for the next deployment (last one ${hours.toFixed(1)} h ago)`];
 }
 
+// With the data in the bucket (docs/VERI-DEPOSU.md) a job asks for a deployment
+// over the deploy hook, and Vercel runs this script for it on whatever commit
+// is newest — a logos commit, say, that would wait on its own. A deployment
+// asked for in the last minutes is built, and so is one we cannot ask about.
+export const REQUEST_WINDOW_MIN = 20;
+export async function deployRequested({ cfg = storeConfig(), client = null, now = Date.now() } = {}) {
+  if (!cfg.r2) return false;
+  try {
+    const p = await (client || bucketClient(cfg, { tries: 2 })).pointer();
+    return now - (Date.parse(p?.deployAt || '') || 0) < REQUEST_WINDOW_MIN * 60000;
+  } catch {
+    return true;
+  }
+}
+
 if (import.meta.url === `file://${process.argv[1]}`) {
   const previousSha = env.VERCEL_GIT_PREVIOUS_SHA || '';
   let changedFiles = null;
@@ -67,6 +83,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     }
   }
   const [verdict, why] = decide({ vercelEnv: env.VERCEL_ENV, message: env.VERCEL_GIT_COMMIT_MESSAGE, previousSha, changedFiles, previousAt });
+  if (verdict === 'skip' && (await deployRequested())) build('a data job asked for this deployment');
   if (verdict === 'skip') skip(why);
   build(why);
 }

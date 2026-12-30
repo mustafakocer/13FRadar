@@ -34,6 +34,13 @@ jobs:
         with:
           node-version: 22
       - run: npm ci
+      - name: Get the data (docs/VERI-DEPOSU.md)
+        run: node scripts/data-store.mjs pull
+        env:
+          DATA_SOURCE: ${{ vars.DATA_SOURCE }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
       - name: Backfill
         env:
           SEC_USER_AGENT: 'Fundocap insider bot (https://www.fundocap.co)'
@@ -47,10 +54,21 @@ jobs:
       # starts this job). The weekly and manual runs commit.
       - name: Commit
         if: github.event_name != 'pull_request'
+        env:
+          DATA_SOURCE: ${{ vars.DATA_SOURCE }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          VERCEL_DEPLOY_HOOK: ${{ secrets.VERCEL_DEPLOY_HOOK }}
         run: |
+          paths='api/_data/insiders-raw-backfill.json'
+          if [ "$DATA_SOURCE" = r2 ]; then
+            node scripts/data-store.mjs push $paths
+            exit 0
+          fi
           git config user.name 'insider-bot'
           git config user.email 'actions@github.com'
-          git add api/_data/insiders-raw-backfill.json 2>/dev/null || true
+          git add $paths 2>/dev/null || true
           if git diff --cached --quiet; then echo "no changes"; exit 0; fi
           git commit -m 'chore: backfill Form 4 fields of recent open-market buys'
           branch="${{ github.head_ref || github.ref_name }}"

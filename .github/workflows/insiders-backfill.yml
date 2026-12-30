@@ -51,6 +51,13 @@ jobs:
         with:
           node-version: 22
       - run: npm ci
+      - name: Get the data (docs/VERI-DEPOSU.md)
+        run: node scripts/data-store.mjs pull
+        env:
+          DATA_SOURCE: ${{ vars.DATA_SOURCE }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
 
       - name: Check the inputs
         shell: bash
@@ -90,10 +97,21 @@ jobs:
 
       - name: Commit if changed
         if: inputs.dry_run != true && steps.audit.outcome == 'success'
+        env:
+          DATA_SOURCE: ${{ vars.DATA_SOURCE }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          VERCEL_DEPLOY_HOOK: ${{ secrets.VERCEL_DEPLOY_HOOK }}
         run: |
+          paths='api/_data/insiders.json api/_data/insiders-raw.json api/_data/insider-ingest-errors.json api/_data/freshness api/_data/ticker-meta.json client/public/insiders-teaser.json client/public/data-audit.json'
+          if [ "$DATA_SOURCE" = r2 ]; then
+            node scripts/data-store.mjs push $paths
+            exit 0
+          fi
           git config user.name 'insider-bot'
           git config user.email 'actions@github.com'
-          for f in api/_data/insiders.json api/_data/insiders-raw.json api/_data/insider-ingest-errors.json api/_data/freshness api/_data/ticker-meta.json client/public/insiders-teaser.json client/public/data-audit.json; do
+          for f in $paths; do
             if [ -e "$f" ]; then git add --all "$f"; fi
           done
           if git diff --cached --quiet; then echo "no changes"; exit 0; fi

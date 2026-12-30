@@ -35,6 +35,14 @@ jobs:
           node-version: 22
       - if: steps.ask.outputs.run == 'true'
         run: npm ci
+      - name: Get the data (docs/VERI-DEPOSU.md)
+        if: steps.ask.outputs.run == 'true'
+        run: node scripts/data-store.mjs pull
+        env:
+          DATA_SOURCE: ${{ vars.DATA_SOURCE }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
       - if: steps.ask.outputs.run == 'true'
         name: Download SEC companyfacts.zip
         run: curl -sS --fail --retry 3 -A 'Fundocap fundamentals bot (https://www.fundocap.co)' -o "$RUNNER_TEMP/companyfacts.zip" https://www.sec.gov/Archives/edgar/daily-index/xbrl/companyfacts.zip
@@ -64,6 +72,14 @@ jobs:
           node-version: 22
       - if: steps.ask.outputs.run == 'true'
         run: npm ci
+      - name: Get the data (docs/VERI-DEPOSU.md)
+        if: steps.ask.outputs.run == 'true'
+        run: node scripts/data-store.mjs pull
+        env:
+          DATA_SOURCE: ${{ vars.DATA_SOURCE }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
       - if: steps.ask.outputs.run == 'true'
         name: Download SEC companyfacts.zip
         run: curl -sS --fail --retry 3 -A 'Fundocap fundamentals bot (https://www.fundocap.co)' -o "$RUNNER_TEMP/companyfacts.zip" https://www.sec.gov/Archives/edgar/daily-index/xbrl/companyfacts.zip

@@ -114,7 +114,7 @@
       "key": "returns",
       "path": "client/public/returns.json",
       "metrics": {
-        "tickers": 4167
+        "tickers": 4169
       },
       "findings": []
     },
@@ -129,7 +129,7 @@
         {
           "rule": "split",
           "severity": "warn",
-          "message": "7 price series with an unverified split-sized break, the oldest from 2026-12-17 (13 days): BRQL, ENLV, BOXL, NIVF, SES, TCRX, TDTH"
+          "message": "4 price series with an unverified split-sized break, the oldest from 2026-12-21 (10 days): NIVF, FFAI, KTTA, MIRA"
         }
       ]
     },
@@ -206,7 +206,7 @@
       "key": "company-names",
       "path": "api/_data/company-names.json",
       "metrics": {
-        "names": 10304
+        "names": 10315
       },
       "findings": []
     },

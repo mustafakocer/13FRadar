@@ -1,5 +1,5 @@
 {
-  "worst": "warn",
+  "worst": "ok",
   "datasets": [
     {
       "key": "consensus",
@@ -114,7 +114,7 @@
       "key": "returns",
       "path": "client/public/returns.json",
       "metrics": {
-        "tickers": 4169
+        "tickers": 4274
       },
       "findings": []
     },
@@ -122,16 +122,10 @@
       "key": "prices",
       "path": "api/_data/prices/_index.json",
       "metrics": {
-        "series": 5278,
+        "series": 5290,
         "coveragePct": 98.9
       },
-      "findings": [
-        {
-          "rule": "split",
-          "severity": "warn",
-          "message": "4 price series with an unverified split-sized break, the oldest from 2026-12-21 (10 days): NIVF, FFAI, KTTA, MIRA"
-        }
-      ]
+      "findings": []
     },
     {
       "key": "splits",
@@ -145,7 +139,7 @@
       "key": "security-master",
       "path": "api/_data/security-master.json",
       "metrics": {
-        "resolved": 9214,
+        "resolved": 9215,
         "unresolved": 1470
       },
       "findings": []
@@ -172,9 +166,9 @@
       "path": "client/public/data-accuracy.json",
       "metrics": {
         "funds": 98,
-        "checked": 98,
-        "lines": 96657,
-        "compared": 8789
+        "checked": 96,
+        "lines": 96485,
+        "compared": 8785
       },
       "findings": []
     },
@@ -182,7 +176,7 @@
       "key": "guru-cards",
       "path": "client/public/guru-cards.json",
       "metrics": {
-        "cards": 98
+        "cards": 96
       },
       "findings": []
     },
@@ -198,7 +192,7 @@
       "key": "fundamentals",
       "path": "api/_data/fundamentals.json",
       "metrics": {
-        "tickers": 4753
+        "tickers": 4758
       },
       "findings": []
     },
@@ -206,7 +200,7 @@
       "key": "company-names",
       "path": "api/_data/company-names.json",
       "metrics": {
-        "names": 10315
+        "names": 9390
       },
       "findings": []
     },

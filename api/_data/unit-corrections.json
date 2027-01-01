@@ -1,6 +1,6 @@
 {
- "updatedAt": "2026-12-30T01:50:06.779Z",
- "count": 403,
+ "updatedAt": "2027-01-01T01:27:27.716Z",
+ "count": 393,
  "corrections": [
   {
    "cik": "0000019475",
@@ -2853,46 +2853,6 @@
    "source": "guru-history"
   },
   {
-   "cik": "0001108831",
-   "name": "STONERIDGE INVESTMENT PARTNERS LLC",
-   "period": "2026-06-30",
-   "acc": "0001108831-26-000009",
-   "filed": "2026-08-06",
-   "factor": 1000,
-   "reason": "median implied price ÷ close = 0.000997 over 25 priced rows (100% agree): thousands written into a dollars filing",
-   "source": "latest-holdings"
-  },
-  {
-   "cik": "0001279708",
-   "name": "MENLO ADVISORS LLC",
-   "period": "2026-06-30",
-   "acc": "0001279708-26-000009",
-   "filed": "2026-09-10",
-   "factor": 1000,
-   "reason": "median implied price ÷ close = 0.00100 over 17 priced rows (94% agree): thousands written into a dollars filing",
-   "source": "latest-holdings"
-  },
-  {
-   "cik": "0001313360",
-   "name": "SG Americas Securities, LLC",
-   "period": "2026-06-30",
-   "acc": "0001313360-26-000003",
-   "filed": "2026-08-07",
-   "factor": 1000,
-   "reason": "median implied price ÷ close = 0.00100 over 25 priced rows (96% agree): thousands written into a dollars filing",
-   "source": "latest-holdings"
-  },
-  {
-   "cik": "0001418342",
-   "name": "Seascape Capital Management",
-   "period": "2026-06-30",
-   "acc": "0001418342-26-000006",
-   "filed": "2026-07-21",
-   "factor": 1000,
-   "reason": "median implied price ÷ close = 0.00100 over 17 priced rows (100% agree): thousands written into a dollars filing",
-   "source": "latest-holdings"
-  },
-  {
    "cik": "0001536411",
    "name": "Duquesne Family Office (Druckenmiller)",
    "period": "2026-06-30",
@@ -2903,56 +2863,6 @@
    "source": "guru-history"
   },
   {
-   "cik": "0001664713",
-   "name": "Intermede Investment Partners Ltd",
-   "period": "2026-06-30",
-   "acc": "0001664713-26-000003",
-   "filed": "2026-08-14",
-   "factor": 1000,
-   "reason": "median implied price ÷ close = 0.00106 over 24 priced rows (100% agree): thousands written into a dollars filing",
-   "source": "latest-holdings"
-  },
-  {
-   "cik": "0001695214",
-   "name": "Polianta Ltd",
-   "period": "2026-06-30",
-   "acc": "0001695214-26-000004",
-   "filed": "2026-07-08",
-   "factor": 1000,
-   "reason": "median implied price ÷ close = 0.00100 over 14 priced rows (93% agree): thousands written into a dollars filing",
-   "source": "latest-holdings"
-  },
-  {
-   "cik": "0001760444",
-   "name": "Old North State Trust, LLC",
-   "period": "2026-06-30",
-   "acc": "0001760444-26-000003",
-   "filed": "2026-08-17",
-   "factor": 1000,
-   "reason": "median implied price ÷ close = 0.00100 over 24 priced rows (100% agree): thousands written into a dollars filing",
-   "source": "latest-holdings"
-  },
-  {
-   "cik": "0001847772",
-   "name": "EMC Capital Management",
-   "period": "2026-06-30",
-   "acc": "0001847772-26-000008",
-   "filed": "2026-07-29",
-   "factor": 1000,
-   "reason": "median implied price ÷ close = 0.00101 over 22 priced rows (100% agree): thousands written into a dollars filing",
-   "source": "latest-holdings"
-  },
-  {
-   "cik": "0001848237",
-   "name": "SkyView Investment Advisors, LLC",
-   "period": "2026-06-30",
-   "acc": "0001848237-26-000013",
-   "filed": "2026-09-15",
-   "factor": 1000,
-   "reason": "median implied price ÷ close = 0.00100 over 7 priced rows (100% agree): thousands written into a dollars filing",
-   "source": "latest-holdings"
-  },
-  {
    "cik": "0001953324",
    "name": "Aquamarine (Guy Spier)",
    "period": "2026-06-30",
@@ -2961,16 +2871,6 @@
    "factor": 1000,
    "reason": "median implied price ÷ close = 0.00100 over 7 priced rows (100% agree): thousands written into a dollars filing",
    "source": "guru-history"
-  },
-  {
-   "cik": "0002149835",
-   "name": "CENTRICA WEALTH MANAGEMENT, LLC",
-   "period": "2026-06-30",
-   "acc": "0002149835-26-000001",
-   "filed": "2026-08-13",
-   "factor": 1000,
-   "reason": "median implied price ÷ close = 0.000972 over 3 priced rows (100% agree): thousands written into a dollars filing",
-   "source": "latest-holdings"
   },
   {
    "cik": "0001061768",

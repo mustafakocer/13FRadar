@@ -1,5 +1,5 @@
 {
-  "worst": "ok",
+  "worst": "warn",
   "datasets": [
     {
       "key": "consensus",
@@ -114,7 +114,7 @@
       "key": "returns",
       "path": "client/public/returns.json",
       "metrics": {
-        "tickers": 4274
+        "tickers": 4298
       },
       "findings": []
     },
@@ -122,10 +122,16 @@
       "key": "prices",
       "path": "api/_data/prices/_index.json",
       "metrics": {
-        "series": 5290,
+        "series": 5298,
         "coveragePct": 98.9
       },
-      "findings": []
+      "findings": [
+        {
+          "rule": "split",
+          "severity": "warn",
+          "message": "2 price series with an unverified split-sized break, the oldest from 2026-12-24 (9 days): WHLR, BRQL"
+        }
+      ]
     },
     {
       "key": "splits",
@@ -168,7 +174,7 @@
         "funds": 98,
         "checked": 96,
         "lines": 96485,
-        "compared": 8785
+        "compared": 8786
       },
       "findings": []
     },
@@ -192,7 +198,7 @@
       "key": "fundamentals",
       "path": "api/_data/fundamentals.json",
       "metrics": {
-        "tickers": 4758
+        "tickers": 4767
       },
       "findings": []
     },

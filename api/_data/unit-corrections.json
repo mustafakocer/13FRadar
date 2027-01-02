@@ -1,6 +1,6 @@
 {
- "updatedAt": "2027-01-01T01:27:27.716Z",
- "count": 393,
+ "updatedAt": "2027-01-02T01:27:55.422Z",
+ "count": 394,
  "corrections": [
   {
    "cik": "0000019475",
@@ -2470,6 +2470,16 @@
    "filed": "2026-11-13",
    "factor": 1000,
    "reason": "median implied price ÷ close = 0.00100 over 25 priced rows (100% agree): thousands written into a dollars filing",
+   "source": "latest-holdings"
+  },
+  {
+   "cik": "0001848237",
+   "name": "SkyView Investment Advisors, LLC",
+   "period": "2026-09-30",
+   "acc": "0001848237-26-000014",
+   "filed": "2026-12-31",
+   "factor": 1000,
+   "reason": "median implied price ÷ close = 0.00100 over 9 priced rows (100% agree): thousands written into a dollars filing",
    "source": "latest-holdings"
   },
   {

@@ -1,24 +1,24 @@
 {
  "dataset": "congress",
- "last_run_at": "2027-01-01T21:20:01.414Z",
+ "last_run_at": "2027-01-02T02:55:31.882Z",
  "last_success_at": "2026-12-31T20:55:33.124Z",
- "last_filing_date": "2026-12-30",
- "row_count": 16875,
+ "last_filing_date": "2026-12-31",
+ "row_count": 16925,
  "member_count": 189,
  "filings": {
-  "total": 1380,
-  "ok": 1211,
-  "scan": 169,
+  "total": 1382,
+  "ok": 1212,
+  "scan": 170,
   "empty": 0,
   "error": 0
  },
  "unmatched": 0,
  "run": {
   "house": {
-   "indexed": 1054,
-   "fetched": 0,
-   "ok": 0,
-   "scan": 0,
+   "indexed": 1056,
+   "fetched": 2,
+   "ok": 1,
+   "scan": 1,
    "empty": 0,
    "error": 0
   },
@@ -33,5 +33,5 @@
  },
  "senate_block": null,
  "last_error": "House index 2027: House 2027FD.zip: HTTP 404",
- "last_error_at": "2027-01-01T21:20:09.140Z"
+ "last_error_at": "2027-01-02T02:55:40.754Z"
 }
